@@ -311,3 +311,18 @@ fn test_bootstrap_verification_parity_headers_and_denial() {
 	assert inconclusive_opt.status == 'warn'
 	assert inconclusive_opt.code == 'inconclusive_denial'
 }
+
+fn test_example_forge_profiles_are_valid() {
+	dir := os.join_path(@VMODROOT, 'examples', 'profiles')
+	entries := os.ls(dir) or { panic(err) }
+	mut checked := 0
+	for entry in entries {
+		if !entry.ends_with('.json') {
+			continue
+		}
+		path := os.join_path(dir, entry)
+		load_bootstrap_profile(path) or { assert false, '${entry}: ${err}' }
+		checked++
+	}
+	assert checked >= 2
+}
