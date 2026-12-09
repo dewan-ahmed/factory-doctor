@@ -80,7 +80,6 @@ const assertion_patterns = [
 
 const assertion_dot_allowed_patterns = [
 	'assertEqual(',
-	'assertEquals(',
 	'expect(',
 ]
 

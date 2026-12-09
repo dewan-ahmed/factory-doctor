@@ -24,10 +24,14 @@ fn test_pattern_boundary_prevents_false_positives() {
 	assert count_pattern_in_line('assert_eq(1, 1)', 'assert_') == 1
 	assert count_pattern_in_line('@pytest.mark.skip(reason="flaky")', '@pytest.mark.skip') == 1
 
-	// Assertion heuristic matches Rust, Python, JUnit, and Chai method calls.
+	// Assertion heuristic matches Rust, Python, JUnit, and Chai method calls
+	// without double-counting qualified JUnit calls like Assertions.assertEquals(.
 	assert count_assertion_hits(['assert!(x > 0)']) == 1
 	assert count_assertion_hits(['self.assertEqual(a, b)']) == 1
 	assert count_assertion_hits(['assertEquals(a, b)']) == 1
+	assert count_assertion_hits(['Assertions.assertEquals(true, ready)']) == 1
+	assert count_assertion_hits(['Assertions.assertTrue(ready)']) == 1
+	assert count_assertion_hits(['Assert.assertEquals(1, 1)']) == 1
 	assert count_assertion_hits(['chai.expect(res).to.equal(1)']) == 1
 }
 
