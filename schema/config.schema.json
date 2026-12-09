@@ -29,7 +29,9 @@
               "dns",
               "diff",
               "test_integrity",
-              "protected_paths"
+              "protected_paths",
+              "disk",
+              "directory_budget"
             ]
           },
           "target": { "type": "string", "minLength": 1 },
@@ -62,7 +64,13 @@
             }
           },
           "include_untracked": { "type": "boolean", "default": true },
-          "phase": { "type": "string", "enum": ["preflight", "postflight", "any"] }
+          "phase": { "type": "string", "enum": ["preflight", "postflight", "any"] },
+          "min_free_mb": { "type": "integer", "minimum": 0 },
+          "min_free_pct": { "type": "integer", "minimum": 0, "maximum": 99 },
+          "max_mb": { "type": "integer", "minimum": 0 },
+          "max_entries": { "type": "integer", "minimum": 0 },
+          "max_stale_dirs": { "type": "integer", "minimum": 0 },
+          "stale_after_hours": { "type": "integer", "minimum": 0 }
         },
         "additionalProperties": false
       }

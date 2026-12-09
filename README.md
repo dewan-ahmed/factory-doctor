@@ -145,6 +145,11 @@ for release notes and prebuilt updates.
 - `tcp`: open a TCP connection to `host:port`, then close it without sending
   data.
 - `dns`: confirm a hostname resolves to at least one address.
+- `disk`: confirm a path or mount has at least `min_free_mb` MiB or
+  `min_free_pct` percent free (`low_disk_space` on breach).
+- `directory_budget`: enforce a recursive directory size cap (`max_mb`),
+  direct child cap (`max_entries`), or stale subdirectory cap
+  (`max_stale_dirs` + `stale_after_hours`), skipping symlinks.
 - `diff`: fail when the change against a base ref is too large to review.
   `target` is the base ref, and at least one of `max_files` or `max_lines`
   (added plus deleted) is required. The check compares the merge base with

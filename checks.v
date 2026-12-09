@@ -37,6 +37,12 @@ fn run_check(check CheckConfig) CheckResult {
 		'protected_paths' {
 			check_protected_paths(check)
 		}
+		'disk' {
+			check_disk(check)
+		}
+		'directory_budget' {
+			check_directory_budget(check)
+		}
 		else {
 			Outcome{
 				code:    'unsupported_check'
