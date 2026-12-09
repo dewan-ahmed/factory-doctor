@@ -44,25 +44,33 @@ Actions annotations.
 
 ## See it in action
 
-### Devin — Live webapp preflight & post-flight gate
+### Devin — Blueprint preflight & post-flight gate
 
-Recorded live inside the Devin webapp (`app.devin.ai`): Devin builds the
-binary, verifies sandbox readiness with `--phase preflight`, then catches a
-`@pytest.mark.skip` edit with `--phase postflight --format github`
-(`test_markers_added`) before removing the skip and passing `3/3` checks.
-Link: [Devin guide](docs/integrations/devin.md).
+Verifies sandbox readiness and expected denials (`expect: "fail"`) at setup,
+then catches skipped tests (`@pytest.mark.skip`) and `.github/workflows/**`
+edits before commit—with optional `--format github` annotations for CI.
+Links: [Devin guide](docs/integrations/devin.md) ·
+[asciinema cast](docs/assets/demo-devin.cast).
+
+![factory-doctor Devin terminal workflow demo](docs/assets/demo-devin.svg)
+
+Live recording inside the Devin webapp (`app.devin.ai`):
 
 ![factory-doctor live inside the Devin webapp](docs/assets/demo-devin.gif)
 
 ### Factory (Droid) — Live `SessionStart` & blocking `Stop` hook
 
-Recorded live in Factory (`app.factory.ai` + Droid CLI `v1.30.0`): when Droid
-adds `@pytest.mark.skip`, the `Stop` hook
+Recorded live inside Factory Droid CLI (`v1.30.0`) and the Factory web UI
+(`app.factory.ai`): `SessionStart` runs preflight checks on startup, then when
+Droid adds `@pytest.mark.skip`, the `Stop` hook
 (`--fail-exit-code 2 --report-stream stderr`) blocks with the `test_integrity`
 failure on `stderr` until Droid removes the skip and the gate exits `0`.
 Links: [Factory guide](docs/integrations/factory.md) ·
-[Droid CLI recording](docs/assets/demo-factory.gif) ·
 [asciinema cast](docs/assets/demo-factory.cast).
+
+![factory-doctor live inside Factory Droid CLI](docs/assets/demo-factory.gif)
+
+Live recording inside the Factory web UI (`app.factory.ai`):
 
 ![factory-doctor live inside Factory web UI](docs/assets/demo-factory-ui.gif)
 
