@@ -90,7 +90,11 @@ fn parse_check_args(args []string) !CheckOptions {
 				if index + 1 >= args.len {
 					return error('--format requires a value (text, json, junit, github)')
 				}
-				format_flag = args[index + 1]
+				val := args[index + 1]
+				if val !in output_formats {
+					return error('--format must be one of text, json, junit, github')
+				}
+				format_flag = val
 				index += 2
 			}
 			'--phase' {
@@ -197,7 +201,11 @@ fn parse_bootstrap_args(args []string) !(string, string, bool) {
 				if index + 1 >= args.len {
 					return error('--format requires a value (text, json, junit, github)')
 				}
-				format_flag = args[index + 1]
+				val := args[index + 1]
+				if val !in output_formats {
+					return error('--format must be one of text, json, junit, github')
+				}
+				format_flag = val
 				index += 2
 			}
 			'--strict' {

@@ -21,8 +21,21 @@ fn resolve_output_format(format_flag string, json_flag bool) !string {
 }
 
 fn xml_escape(s string) string {
-	return s.replace('&', '&amp;').replace('<', '&lt;').replace('>', '&gt;').replace('"', '&quot;').replace("'",
-		'&apos;')
+	mut sb := strings.new_builder(s.len)
+	for b in s.bytes() {
+		if b < 0x20 && b != `\t` && b != `\n` && b != `\r` {
+			continue
+		}
+		match b {
+			`&` { sb.write_string('&amp;') }
+			`<` { sb.write_string('&lt;') }
+			`>` { sb.write_string('&gt;') }
+			`"` { sb.write_string('&quot;') }
+			`'` { sb.write_string('&apos;') }
+			else { sb.write_u8(b) }
+		}
+	}
+	return sb.str()
 }
 
 fn github_escape_data(s string) string {
