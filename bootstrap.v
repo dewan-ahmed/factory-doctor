@@ -194,7 +194,7 @@ fn run_requirement(requirement Requirement) RequirementResult {
 			'pass'
 		}
 		'unexpectedly_allowed' {
-			'missing'
+			if requirement.required { 'missing' } else { 'warn' }
 		}
 		'inconclusive_denial' {
 			'warn'
