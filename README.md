@@ -150,6 +150,9 @@ for release notes and prebuilt updates.
 - `directory_budget`: enforce a recursive directory size cap (`max_mb`),
   direct child cap (`max_entries`), or stale subdirectory cap
   (`max_stale_dirs` + `stale_after_hours`), skipping symlinks.
+- `instruction_budget`: measure combined byte size of matched instruction and
+  rule files (`include`/`exclude` globs) against `max_bytes`, `warn_bytes`, and
+  `max_file_bytes` (default phase `any`) to catch silent prompt truncation.
 - `diff`: fail when the change against a base ref is too large to review.
   `target` is the base ref, and at least one of `max_files` or `max_lines`
   (added plus deleted) is required. The check compares the merge base with

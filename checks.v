@@ -43,6 +43,9 @@ fn run_check(check CheckConfig) CheckResult {
 		'directory_budget' {
 			check_directory_budget(check)
 		}
+		'instruction_budget' {
+			check_instruction_budget(check)
+		}
 		else {
 			Outcome{
 				code:    'unsupported_check'
@@ -56,10 +59,10 @@ fn run_check(check CheckConfig) CheckResult {
 	duration := time.since(started).milliseconds()
 	status := if outcome.passed {
 		'pass'
-	} else if check.critical {
-		'fail'
-	} else {
+	} else if outcome.warned || !check.critical {
 		'warn'
+	} else {
+		'fail'
 	}
 	return CheckResult{
 		name:        check.name
@@ -133,6 +136,7 @@ fn denial_codes(kind string) []string {
 
 struct Outcome {
 	passed  bool
+	warned  bool
 	code    string
 	message string
 }
