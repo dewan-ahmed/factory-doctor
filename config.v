@@ -3,6 +3,7 @@ module main
 import json
 import os
 
+const diff_family_kinds = ['diff', 'test_integrity', 'protected_paths']
 const test_integrity_rules = ['deleted_tests', 'skip_markers', 'focus_markers', 'suppressions',
 	'assertion_drop']
 
@@ -109,13 +110,17 @@ fn effective_phase(check CheckConfig) string {
 	return 'preflight'
 }
 
+fn validate_phase_filter(phase string) ! {
+	if phase !in ['preflight', 'postflight', 'all'] {
+		return error('--phase must be "preflight", "postflight", or "all"')
+	}
+}
+
 fn filter_checks_by_phase(config Config, phase string) !Config {
 	if phase == '' || phase == 'all' {
 		return config
 	}
-	if phase !in ['preflight', 'postflight'] {
-		return error('--phase must be "preflight" or "postflight"')
-	}
+	validate_phase_filter(phase)!
 	mut matched := []CheckConfig{}
 	for check in config.checks {
 		ep := effective_phase(check)
