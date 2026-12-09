@@ -32,7 +32,7 @@ fn validate_config(config Config) ! {
 			return error('check ${index + 1} is missing a name')
 		}
 		if check.kind !in ['http', 'command', 'git_remote', 'file', 'env', 'tcp', 'dns', 'diff',
-			'test_integrity', 'protected_paths', 'disk', 'directory_budget'] {
+			'test_integrity', 'protected_paths', 'disk', 'directory_budget', 'instruction_budget'] {
 			return error('check "${check.name}" has unsupported kind "${check.kind}"')
 		}
 		if check.phase != '' && check.phase !in ['preflight', 'postflight', 'any'] {
@@ -94,6 +94,24 @@ fn validate_config(config Config) ! {
 				return error('check "${check.name}" directory_budget requires max_mb, max_entries, or max_stale_dirs with stale_after_hours')
 			}
 		}
+		if check.kind != 'instruction_budget'
+			&& (check.max_bytes != 0 || check.warn_bytes != 0 || check.max_file_bytes != 0) {
+			return error('check "${check.name}" max_bytes, warn_bytes, and max_file_bytes are only supported for instruction_budget checks')
+		}
+		if check.kind == 'instruction_budget' {
+			if check.include.len == 0 {
+				return error('check "${check.name}" instruction_budget requires non-empty include')
+			}
+			if check.max_bytes < 0 || check.warn_bytes < 0 || check.max_file_bytes < 0 {
+				return error('check "${check.name}" instruction_budget byte limits must not be negative')
+			}
+			if check.max_bytes == 0 && check.warn_bytes == 0 && check.max_file_bytes == 0 {
+				return error('check "${check.name}" instruction_budget requires max_bytes, warn_bytes, or max_file_bytes')
+			}
+			if check.max_bytes > 0 && check.warn_bytes >= check.max_bytes {
+				return error('check "${check.name}" instruction_budget warn_bytes must be less than max_bytes')
+			}
+		}
 		validate_check_fields('check "${check.name}"', check)!
 	}
 }
@@ -137,6 +155,9 @@ fn effective_phase(check CheckConfig) string {
 	}
 	if check.kind in diff_family_kinds {
 		return 'postflight'
+	}
+	if check.kind == 'instruction_budget' {
+		return 'any'
 	}
 	return 'preflight'
 }

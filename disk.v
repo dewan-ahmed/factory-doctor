@@ -132,6 +132,7 @@ fn check_directory_budget(check CheckConfig) Outcome {
 	}
 
 	deadline := time.now().add(i64(check.timeout_ms) * time.millisecond)
+	mut skipped_dirs := 0
 	for stack.len > 0 {
 		if time.now() > deadline {
 			return Outcome{
@@ -141,12 +142,16 @@ fn check_directory_budget(check CheckConfig) Outcome {
 		}
 		dir := stack.pop()
 		children := os.ls(dir) or {
-			return Outcome{
-				code:    'stat_failed'
-				message: 'could not read subdirectory ${dir}: ${err.msg()}'
-			}
+			skipped_dirs++
+			continue
 		}
 		for child in children {
+			if time.now() > deadline {
+				return Outcome{
+					code:    'directory_scan_timeout'
+					message: 'directory scan exceeded ${check.timeout_ms} ms'
+				}
+			}
 			full := os.join_path(dir, child)
 			if os.is_link(full) {
 				continue
@@ -159,26 +164,38 @@ fn check_directory_budget(check CheckConfig) Outcome {
 		}
 	}
 
+	skip_note := if skipped_dirs > 0 {
+		' (${skipped_dirs} unreadable subdir(s) skipped)'
+	} else {
+		''
+	}
 	if check.max_mb > 0 && total_bytes > i64(check.max_mb) * 1024 * 1024 {
 		actual_mb := f64(total_bytes) / (1024.0 * 1024.0)
 		return Outcome{
 			code:    'dir_too_large'
-			message: '${actual_mb:.1f} MiB exceeds max_mb ${check.max_mb}'
+			message: '${actual_mb:.1f} MiB exceeds max_mb ${check.max_mb}${skip_note}'
 		}
 	}
 	if check.max_entries > 0 && top_entries.len > check.max_entries {
 		return Outcome{
 			code:    'too_many_entries'
-			message: '${top_entries.len} entries exceeds max_entries ${check.max_entries}'
+			message: '${top_entries.len} entries exceeds max_entries ${check.max_entries}${skip_note}'
 		}
 	}
 	if check.max_stale_dirs > 0 && stale_dirs > check.max_stale_dirs {
 		return Outcome{
 			code:    'stale_dirs_found'
-			message: '${stale_dirs} stale subdirectories older than ${check.stale_after_hours}h exceeds max_stale_dirs ${check.max_stale_dirs}'
+			message: '${stale_dirs} stale subdirectories older than ${check.stale_after_hours}h exceeds max_stale_dirs ${check.max_stale_dirs}${skip_note}'
 		}
 	}
 	actual_mb := f64(total_bytes) / (1024.0 * 1024.0)
+	if skipped_dirs > 0 {
+		return Outcome{
+			warned:  true
+			code:    'partial_scan'
+			message: '${actual_mb:.1f} MiB, ${top_entries.len} entries${skip_note}'
+		}
+	}
 	return Outcome{
 		passed:  true
 		code:    'ok'

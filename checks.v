@@ -43,6 +43,9 @@ fn run_check(check CheckConfig) CheckResult {
 		'directory_budget' {
 			check_directory_budget(check)
 		}
+		'instruction_budget' {
+			check_instruction_budget(check)
+		}
 		else {
 			Outcome{
 				code:    'unsupported_check'
@@ -56,10 +59,10 @@ fn run_check(check CheckConfig) CheckResult {
 	duration := time.since(started).milliseconds()
 	status := if outcome.passed {
 		'pass'
-	} else if check.critical {
-		'fail'
-	} else {
+	} else if outcome.warned || !check.critical {
 		'warn'
+	} else {
+		'fail'
 	}
 	return CheckResult{
 		name:        check.name
@@ -78,6 +81,8 @@ fn run_check(check CheckConfig) CheckResult {
 // apply_expectation turns a check into a denial assertion when expect is
 // "fail", so a config can prove that a sandbox blocks access. Only failures
 // that show the access was denied count; a broken probe is inconclusive.
+// Note: expect: "fail" intentionally clears Outcome.warned because denial
+// assertions are binary (blocked_as_expected vs failure).
 fn apply_expectation(kind string, expect string, observed Outcome) Outcome {
 	if expect != 'fail' {
 		return observed
@@ -133,6 +138,7 @@ fn denial_codes(kind string) []string {
 
 struct Outcome {
 	passed  bool
+	warned  bool
 	code    string
 	message string
 }

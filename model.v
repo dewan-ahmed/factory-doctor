@@ -34,6 +34,10 @@ pub:
 	max_entries       int
 	max_stale_dirs    int
 	stale_after_hours int
+	max_bytes         int
+	warn_bytes        int
+	max_file_bytes    int
+	require_non_empty bool = true
 }
 
 pub struct CheckResult {
