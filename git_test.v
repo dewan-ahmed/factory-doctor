@@ -122,4 +122,18 @@ fn test_git_helpers_in_real_repo() {
 	bin_patch := read_untracked_as_patch(root, 'untracked.bin') or { panic(err) }
 	assert bin_patch.binary
 	assert bin_patch.added.len == 0
+
+	// Subdirectory working_directory still returns repo-root-relative paths.
+	subdir := os.join_path(root, 'pkg')
+	os.mkdir_all(subdir) or { panic(err) }
+	os.write_file(os.join_path(subdir, 'sub.txt'), 'nested line\n') or { panic(err) }
+	sub_check := CheckConfig{
+		...check
+		working_directory: subdir
+	}
+	sub_untracked := git_untracked(sub_check) or { panic(err) }
+	assert 'pkg/sub.txt' in sub_untracked
+	repo_root := git_repo_root(sub_check) or { panic(err) }
+	sub_patch := read_untracked_as_patch(repo_root, 'pkg/sub.txt') or { panic(err) }
+	assert sub_patch.added == ['nested line']
 }

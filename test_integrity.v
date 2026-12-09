@@ -121,11 +121,12 @@ fn check_test_integrity(check CheckConfig) Outcome {
 					message: err.msg().all_after(': ')
 				}
 			}
+			repo_root := git_repo_root(check) or { check.working_directory }
 			for rel in untracked {
 				if check.exclude.any(diff_excluded(it, [rel])) {
 					continue
 				}
-				up := read_untracked_as_patch(check.working_directory, rel) or { continue }
+				up := read_untracked_as_patch(repo_root, rel) or { continue }
 				if !up.binary {
 					patches << up
 				}
