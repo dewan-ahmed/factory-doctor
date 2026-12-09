@@ -112,6 +112,7 @@ fn skipped_result(check CheckConfig, started time.Time, deadline time.Time) Chec
 		kind:        check.kind
 		target:      safe_target(check.kind, check.target)
 		expect:      check.expect
+		phase:       effective_phase(check)
 		status:      'skipped'
 		code:        'deadline_exceeded'
 		message:     'deadline exceeded'

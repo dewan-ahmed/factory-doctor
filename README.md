@@ -212,6 +212,27 @@ Command arguments are passed literally without a shell. Do not put credentials
 in configuration files. Use the target tool's environment or workload identity
 support.
 
+## Phases
+
+Each check belongs to a `phase`: `preflight`, `postflight`, or `any`. When
+omitted, diff-family checks (`diff`, `test_integrity`, `protected_paths`)
+default to `postflight` and all other checks default to `preflight`.
+
+Run the full file, or filter to a single phase with `--phase`:
+
+```sh
+# Session start: verify tools, egress, and sandbox denials
+factory-doctor check --config factory-doctor.json --phase preflight
+
+# Before opening a PR: verify diff size, test integrity, and protected paths
+factory-doctor check --config factory-doctor.json --phase postflight
+```
+
+Checks marked `"phase": "any"` run in both `preflight` and `postflight`.
+Reports include a top-level `phase` (`"all"`, `"preflight"`, or `"postflight"`)
+and each check's effective `phase`. Filtering to a phase with zero matching
+checks exits with code `2`.
+
 ## Time budget
 
 Checks run one at a time by default. To run several at once and put a hard

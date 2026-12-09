@@ -47,6 +47,9 @@ fn validate_config(config Config) ! {
 		if check.expect == 'fail' && check.kind in diff_family_kinds {
 			return error('check "${check.name}" expect "fail" is not supported for ${check.kind} checks')
 		}
+		if check.phase != '' && check.phase !in ['preflight', 'postflight', 'any'] {
+			return error('check "${check.name}" phase must be "preflight", "postflight", or "any"')
+		}
 		if check.kind == 'diff' && check.max_files < 1 && check.max_lines < 1 {
 			return error('check "${check.name}" diff requires max_files or max_lines')
 		}
@@ -94,6 +97,39 @@ fn validate_config(config Config) ! {
 		validate_network_check(check.kind, check.target, check.args) or {
 			return error('check "${check.name}" ${err.msg()}')
 		}
+	}
+}
+
+fn effective_phase(check CheckConfig) string {
+	if check.phase != '' {
+		return check.phase
+	}
+	if check.kind in diff_family_kinds {
+		return 'postflight'
+	}
+	return 'preflight'
+}
+
+fn filter_checks_by_phase(config Config, phase string) !Config {
+	if phase == '' || phase == 'all' {
+		return config
+	}
+	if phase !in ['preflight', 'postflight'] {
+		return error('--phase must be "preflight" or "postflight"')
+	}
+	mut matched := []CheckConfig{}
+	for check in config.checks {
+		ep := effective_phase(check)
+		if ep == phase || ep == 'any' {
+			matched << check
+		}
+	}
+	if matched.len == 0 {
+		return error('no checks match phase "${phase}"')
+	}
+	return Config{
+		...config
+		checks: matched
 	}
 }
 
