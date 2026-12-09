@@ -1,0 +1,78 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="340" viewBox="0 0 1200 340" role="img" aria-label="factory-doctor: deterministic preflight and post-flight checks for AI coding agents and software factories">
+  <defs>
+    <linearGradient id="hero-bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0b1120"/>
+      <stop offset="55%" stop-color="#0f172a"/>
+      <stop offset="100%" stop-color="#111827"/>
+    </linearGradient>
+    <linearGradient id="accent" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#38bdf8"/>
+      <stop offset="100%" stop-color="#4ade80"/>
+    </linearGradient>
+    <linearGradient id="card-bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#161f33"/>
+      <stop offset="100%" stop-color="#0f172a"/>
+    </linearGradient>
+  </defs>
+
+  <style>
+    .brand { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif; font-size: 40px; font-weight: 800; fill: #f8fafc; letter-spacing: -0.02em; }
+    .tagline { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif; font-size: 18px; font-weight: 400; fill: #cbd5e1; }
+    .pill { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-size: 12px; font-weight: 600; fill: #38bdf8; }
+    .card-title { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif; font-size: 14px; font-weight: 700; fill: #f8fafc; }
+    .card-sub { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-size: 12px; fill: #94a3b8; }
+    .ok { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-size: 12px; font-weight: 700; fill: #4ade80; }
+    .block { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-size: 12px; font-weight: 700; fill: #f87171; }
+    .meta { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-size: 12.5px; fill: #94a3b8; }
+  </style>
+
+  <!-- Canvas -->
+  <rect x="0.5" y="0.5" width="1199" height="339" rx="16" fill="url(#hero-bg)" stroke="#1e293b"/>
+
+  <!-- Subtle grid dots -->
+  <g fill="#1e293b" opacity="0.7">
+    <circle cx="1120" cy="40" r="2"/><circle cx="1144" cy="40" r="2"/><circle cx="1168" cy="40" r="2"/>
+    <circle cx="1120" cy="64" r="2"/><circle cx="1144" cy="64" r="2"/><circle cx="1168" cy="64" r="2"/>
+    <circle cx="1120" cy="88" r="2"/><circle cx="1144" cy="88" r="2"/><circle cx="1168" cy="88" r="2"/>
+  </g>
+
+  <!-- Top badge -->
+  <rect x="44" y="34" width="290" height="26" rx="13" fill="#0c4a6e" fill-opacity="0.45" stroke="#38bdf8" stroke-opacity="0.5"/>
+  <text x="58" y="51" class="pill">VENDOR-NEUTRAL  •  NATIVE V BINARY</text>
+
+  <!-- Title & Tagline -->
+  <text x="44" y="106" class="brand">factory-doctor</text>
+  <rect x="44" y="118" width="132" height="4" rx="2" fill="url(#accent)"/>
+  <text x="44" y="152" class="tagline">Deterministic preflight and post-flight gates for AI coding agents and software factories.</text>
+  <text x="44" y="178" class="meta">Catch broken sandboxes before spending tokens. Block skipped tests and workflow edits before opening PRs.</text>
+
+  <!-- 3-step pipeline cards -->
+  <!-- Card 1: Preflight -->
+  <rect x="44" y="206" width="340" height="100" rx="10" fill="url(#card-bg)" stroke="#334155"/>
+  <text x="64" y="232" class="card-title">1. Preflight Gate</text>
+  <text x="364" y="232" text-anchor="end" class="ok">--phase preflight</text>
+  <text x="64" y="258" class="card-sub">http · tcp · dns · git_remote · env · file</text>
+  <text x="64" y="282" class="card-sub">expect: "fail" proves sandbox denials</text>
+
+  <!-- Arrow 1 -->
+  <path d="M394 256 L422 256" stroke="#38bdf8" stroke-width="2" stroke-linecap="round"/>
+  <path d="M416 250 L424 256 L416 262" fill="none" stroke="#38bdf8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+
+  <!-- Card 2: Agent Run -->
+  <rect x="432" y="206" width="336" height="100" rx="10" fill="url(#card-bg)" stroke="#334155"/>
+  <text x="452" y="232" class="card-title">2. Post-flight Gate</text>
+  <text x="748" y="232" text-anchor="end" class="block">--phase postflight</text>
+  <text x="452" y="258" class="card-sub">diff · test_integrity · protected_paths</text>
+  <text x="452" y="282" class="card-sub">catches skipped tests &amp; protected edits</text>
+
+  <!-- Arrow 2 -->
+  <path d="M778 256 L806 256" stroke="#4ade80" stroke-width="2" stroke-linecap="round"/>
+  <path d="M800 250 L808 256 L800 262" fill="none" stroke="#4ade80" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+
+  <!-- Card 3: Output & Hooks -->
+  <rect x="816" y="206" width="340" height="100" rx="10" fill="url(#card-bg)" stroke="#334155"/>
+  <text x="836" y="232" class="card-title">3. Stable Contracts</text>
+  <text x="1136" y="232" text-anchor="end" class="ok">exit 0 | 1 | 2</text>
+  <text x="836" y="258" class="card-sub">text · json · junit · github annotations</text>
+  <text x="836" y="282" class="card-sub">--fail-exit-code 2 for Droid / hooks</text>
+</svg>

@@ -8,6 +8,9 @@ fn main() {
 		print_help()
 		return
 	}
+	if os.args[1] == 'init' {
+		exit(run_init_command(os.args[2..]))
+	}
 	if os.args[1] == 'bootstrap' {
 		exit(run_bootstrap_command(os.args[2..]))
 	}
@@ -47,22 +50,31 @@ fn main() {
 			phase: options.phase
 		}
 	}
+	mut output := ''
 	match options.format {
-		'json' { println(json.encode(report)) }
-		'junit' { println(format_report_junit(report)) }
-		'github' { println(format_report_github(report)) }
-		else { print_report(report) }
+		'json' { output = json.encode(report) }
+		'junit' { output = format_report_junit(report) }
+		'github' { output = format_report_github(report) }
+		else { output = format_report_text(report) }
+	}
+
+	if options.report_stream == 'stderr' {
+		eprintln(output)
+	} else {
+		println(output)
 	}
 
 	if report.status == 'fail' {
-		exit(1)
+		exit(options.fail_exit_code)
 	}
 }
 
 struct CheckOptions {
-	config_path string = 'factory-doctor.json'
-	format      string = 'text'
-	phase       string
+	config_path    string = 'factory-doctor.json'
+	format         string = 'text'
+	report_stream  string = 'stdout'
+	phase          string
+	fail_exit_code int = 1
 	// concurrency and deadline_ms override the config file when set.
 	concurrency int
 	deadline_ms int = -1
@@ -72,7 +84,9 @@ fn parse_check_args(args []string) !CheckOptions {
 	mut config_path := 'factory-doctor.json'
 	mut output_json := false
 	mut format_flag := ''
+	mut report_stream := 'stdout'
 	mut phase := ''
+	mut fail_exit_code := 1
 	mut concurrency := 0
 	mut deadline_ms := -1
 	mut index := 0
@@ -109,6 +123,25 @@ fn parse_check_args(args []string) !CheckOptions {
 				phase = val
 				index += 2
 			}
+			'--fail-exit-code' {
+				code := parse_int_flag(args, index, 1)!
+				if code > 255 {
+					return error('--fail-exit-code must be between 1 and 255')
+				}
+				fail_exit_code = code
+				index += 2
+			}
+			'--report-stream' {
+				if index + 1 >= args.len {
+					return error('--report-stream requires a value ("stdout" or "stderr")')
+				}
+				val := args[index + 1]
+				if val !in ['stdout', 'stderr'] {
+					return error('--report-stream must be "stdout" or "stderr"')
+				}
+				report_stream = val
+				index += 2
+			}
 			'--concurrency' {
 				concurrency = parse_int_flag(args, index, 1)!
 				index += 2
@@ -124,11 +157,13 @@ fn parse_check_args(args []string) !CheckOptions {
 	}
 	format := resolve_output_format(format_flag, output_json)!
 	return CheckOptions{
-		config_path: config_path
-		format:      format
-		phase:       phase
-		concurrency: concurrency
-		deadline_ms: deadline_ms
+		config_path:    config_path
+		format:         format
+		report_stream:  report_stream
+		phase:          phase
+		fail_exit_code: fail_exit_code
+		concurrency:    concurrency
+		deadline_ms:    deadline_ms
 	}
 }
 
@@ -247,24 +282,23 @@ fn parse_bootstrap_init_args(args []string) !(string, bool) {
 	return output_path, force
 }
 
-fn print_report(report Report) {
+fn format_report_text(report Report) string {
+	mut lines := []string{cap: report.checks.len + 2}
 	for check in report.checks {
 		label := if check.status == 'skipped' { 'SKIP' } else { check.status.to_upper() }
-		println('${label:-4}  ${check.name} (${check.duration_ms} ms)  ${check.message}')
+		lines << '${label:-4}  ${check.name} (${check.duration_ms} ms)  ${check.message}'
 	}
-	println('')
-	mut line := '${report.status.to_upper()}: ${report.summary.passed} passed, ${report.summary.warned} warned, ${report.summary.failed} failed'
-	if report.summary.skipped > 0 {
-		line += ', ${report.summary.skipped} skipped'
-	}
-	println('${line} in ${report.duration_ms} ms')
+	lines << ''
+	lines << format_report_summary_line(report)
+	return lines.join('\n')
 }
 
 fn print_help() {
 	println('factory-doctor checks whether a software factory is ready before starting costly work.')
 	println('')
 	println('Usage:')
-	println('  factory-doctor check [--config path] [--phase preflight|postflight] [--format text|json|junit|github] [--json] [--concurrency n] [--deadline-ms n]')
+	println('  factory-doctor init [--preset generic] [--output path] [--force] [--list-presets]')
+	println('  factory-doctor check [--config path] [--phase preflight|postflight|all] [--format text|json|junit|github] [--json] [--report-stream stdout|stderr] [--fail-exit-code n] [--concurrency n] [--deadline-ms n]')
 	println('  factory-doctor bootstrap [--profile path] [--format text|json|junit|github] [--json] [--strict]')
 	println('  factory-doctor bootstrap init [--output path] [--force]')
 	println('  factory-doctor schema config|profile|report|bootstrap-report')

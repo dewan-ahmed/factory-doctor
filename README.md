@@ -1,16 +1,129 @@
+<p align="center">
+  <img src="docs/assets/hero.svg"
+       alt="factory-doctor: preflight and post-flight gates for AI agents"
+       width="100%">
+</p>
+
+<p align="center">
+  <a href="https://github.com/dewan-ahmed/factory-doctor/actions">
+    <img src="https://github.com/dewan-ahmed/factory-doctor/actions/workflows/ci.yml/badge.svg"
+         alt="CI">
+  </a>
+  <a href="https://github.com/dewan-ahmed/factory-doctor/releases">
+    <img src="https://img.shields.io/github/v/release/dewan-ahmed/factory-doctor?include_prereleases&amp;label=releases"
+         alt="Releases">
+  </a>
+  <a href="LICENSE">
+    <img src="https://img.shields.io/badge/license-MIT-blue.svg"
+         alt="MIT License">
+  </a>
+</p>
+
 # factory-doctor
 
-Fast, deterministic preflight checks for AI agents and software factories.
+Fast, deterministic **preflight** and **post-flight** checks for AI coding
+agents and software factories.
 
-`factory-doctor` catches missing tools, unreachable services, broken repository
-access, and unavailable files before a factory starts an expensive agent or
-compute session. It is vendor-neutral, runs locally, and emits stable JSON for
-automation.
+`factory-doctor` catches missing tools, broken credentials, unreachable
+services, and leaky sandboxes *before* an agent burns tokens—and catches
+oversized diffs, deleted or skipped tests, and unauthorized workflow edits
+*before* a PR opens. It is a single native V binary, strictly vendor-neutral,
+runs locally in milliseconds, and emits stable JSON, JUnit XML, and GitHub
+Actions annotations.
+
+- **2-minute start:** `factory-doctor init` →
+  `factory-doctor check --phase preflight`
+- **Guides:** [Devin](docs/integrations/devin.md) ·
+  [Factory (Droid)](docs/integrations/factory.md) ·
+  [GitHub / GitLab profiles](examples/profiles/README.md)
+- **Updates:**
+  [Releases](https://github.com/dewan-ahmed/factory-doctor/releases) ·
+  [Issues](https://github.com/dewan-ahmed/factory-doctor/issues)
+
+---
+
+## See it in action
+
+### Devin — Blueprint preflight & lint post-flight gate
+
+Verifies sandbox readiness and expected denials (`expect: "fail"`) at setup,
+then catches skipped tests and `.github/workflows/**` edits before commit—with
+optional `--format github` annotations for CI.
+Links: [Devin guide](docs/integrations/devin.md) ·
+[asciinema cast](docs/assets/demo-devin.cast).
+
+![factory-doctor Devin workflow demo](docs/assets/demo-devin.svg)
+
+### Factory (Droid) — `SessionStart` & blocking `Stop` hook
+
+Runs preflight readiness on `SessionStart`, then uses `--fail-exit-code 2`
+and `--report-stream stderr` in a `Stop` hook wrapper so Droid sees the failure
+reason on `stderr` and blocks cleanly without vendor logic in the binary.
+Links: [Factory guide](docs/integrations/factory.md) ·
+[asciinema cast](docs/assets/demo-factory.cast).
+
+![factory-doctor Factory Droid workflow demo](docs/assets/demo-factory.svg)
+
+---
+
+## Why `factory-doctor`?
+
+| Stage | Failure mode | How `factory-doctor` catches it |
+| --- | --- | --- |
+| **Preflight** | Missing tools, bad tokens, TLS/DNS errors, leaky SSH keys | `command`, `file`, `env`, `http`, `tcp`, `dns`, `git_remote`, `expect: "fail"` |
+| **Post-flight** | Huge diffs, skipped or deleted tests, workflow/CODEOWNERS edits | `diff`, `test_integrity`, `protected_paths` (tracked + untracked) |
+| **Onboarding** | Missing secrets, scopes, spend limits, or audit trails | `bootstrap` automated probes + `manual` sign-offs (`--strict`) |
+| **Hooks & CI** | Blocking exit `2`, CI annotations, strict run budgets | `--fail-exit-code N`, `--format text\|json\|junit\|github`, `--deadline-ms` |
+
+---
+
+## Quickstart (2 minutes)
+
+### 1. Build the single native binary
+
+Install the V version pinned in `.v-version`, then build:
+
+```sh
+v -prod -o factory-doctor .
+```
+
+### 2. Generate a starter config
+
+All placeholder-dependent checks default to `"critical": false`, so your first
+run succeeds cleanly out of the box:
+
+```sh
+./factory-doctor init --preset generic --output factory-doctor.json
+```
+
+### 3. Run preflight & post-flight gates
+
+```sh
+# Session start: tools, files, egress, and sandbox denial assertions
+./factory-doctor check --config factory-doctor.json --phase preflight
+
+# Before opening a PR: diff size, test integrity, and protected paths
+./factory-doctor check --config factory-doctor.json --phase postflight
+
+# CI / automation output
+./factory-doctor check --config factory-doctor.json --format json
+./factory-doctor check --config factory-doctor.json --format junit
+./factory-doctor check --config factory-doctor.json --format github
+```
+
+Exit codes are stable:
+
+- `0`: all critical checks passed.
+- `1`: at least one critical check failed (remappable with `--fail-exit-code N`).
+- `2`: invalid arguments or configuration.
+
+---
 
 ## Status
 
 Early development. The configuration and output schema can change before
-version 1.0.
+version 1.0. Watch [GitHub Releases](https://github.com/dewan-ahmed/factory-doctor/releases)
+for release notes and prebuilt updates.
 
 ## Checks
 
@@ -399,6 +512,34 @@ steps belong in each requirement's `guidance` and `docs_url`.
 - Deterministic results and exit codes.
 - Millisecond startup and a single native binary.
 - Useful from a terminal, CI step, or agent hook.
+
+## Starter config and integration guides
+
+Generate a vendor-neutral starter config (`factory-doctor.json`) where all
+placeholder-dependent checks default to `"critical": false`:
+
+```sh
+./factory-doctor init --preset generic --output factory-doctor.json
+./factory-doctor init --list-presets
+```
+
+For hook runners that block on a specific non-zero exit code and read failure
+reasons from `stderr` (such as Factory Droid `Stop` hooks on exit `2`), use
+`--fail-exit-code` and `--report-stream stderr`:
+
+```sh
+./factory-doctor check \
+  --config factory-doctor.json \
+  --phase postflight \
+  --fail-exit-code 2 \
+  --report-stream stderr
+```
+
+Platform-specific setup guides live outside the binary under
+`docs/integrations/`:
+
+- [Factory (Droid)](docs/integrations/factory.md)
+- [Devin](docs/integrations/devin.md)
 
 ## JSON Schemas
 
