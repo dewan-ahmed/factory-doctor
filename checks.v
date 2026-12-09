@@ -49,6 +49,9 @@ fn run_check(check CheckConfig) CheckResult {
 		'git_health' {
 			check_git_health(check)
 		}
+		'secret_refs' {
+			check_secret_refs(check)
+		}
 		else {
 			Outcome{
 				code:    'unsupported_check'
@@ -305,10 +308,25 @@ fn check_file(check CheckConfig) Outcome {
 }
 
 fn check_env(check CheckConfig) Outcome {
-	if os.getenv(check.target).trim_space() == '' {
+	val := os.getenv(check.target).trim_space()
+	if val == '' {
 		return Outcome{
 			code:    'env_not_set'
 			message: 'environment variable is not set'
+		}
+	}
+	for prefix in check.forbid_prefixes {
+		if prefix != '' && val.starts_with(prefix) {
+			return Outcome{
+				code:    'env_forbidden_prefix'
+				message: 'environment variable starts with a forbidden prefix'
+			}
+		}
+	}
+	if check.min_length > 0 && val.runes().len < check.min_length {
+		return Outcome{
+			code:    'env_too_short'
+			message: 'environment variable is shorter than min_length ${check.min_length}'
 		}
 	}
 	return Outcome{

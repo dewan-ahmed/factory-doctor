@@ -33,7 +33,8 @@
               "disk",
               "directory_budget",
               "instruction_budget",
-              "git_health"
+              "git_health",
+              "secret_refs"
             ]
           },
           "target": { "type": "string", "minLength": 1 },
@@ -81,7 +82,10 @@
           "check_locks": { "type": "boolean", "default": true },
           "stale_lock_seconds": { "type": "integer", "minimum": 0, "default": 60 },
           "max_path_length": { "type": "integer", "minimum": 0 },
-          "require_longpaths": { "type": "boolean", "default": false }
+          "require_longpaths": { "type": "boolean", "default": false },
+          "forbid_prefixes": { "type": "array", "items": { "type": "string" } },
+          "min_length": { "type": "integer", "minimum": 0 },
+          "match_bare_vars": { "type": "boolean", "default": true }
         },
         "additionalProperties": false
       }

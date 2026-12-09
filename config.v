@@ -33,7 +33,7 @@ fn validate_config(config Config) ! {
 		}
 		if check.kind !in ['http', 'command', 'git_remote', 'file', 'env', 'tcp', 'dns', 'diff',
 			'test_integrity', 'protected_paths', 'disk', 'directory_budget', 'instruction_budget',
-			'git_health'] {
+			'git_health', 'secret_refs'] {
 			return error('check "${check.name}" has unsupported kind "${check.kind}"')
 		}
 		if check.phase != '' && check.phase !in ['preflight', 'postflight', 'any'] {
@@ -120,6 +120,16 @@ fn validate_config(config Config) ! {
 		}
 		if check.kind == 'git_health' && (check.max_path_length < 0 || check.stale_lock_seconds < 0) {
 			return error('check "${check.name}" git_health max_path_length and stale_lock_seconds must not be negative')
+		}
+		if check.kind !in ['env', 'secret_refs']
+			&& (check.forbid_prefixes.len > 0 || check.min_length != 0) {
+			return error('check "${check.name}" forbid_prefixes and min_length are only supported for env and secret_refs checks')
+		}
+		if check.kind != 'secret_refs' && !check.match_bare_vars {
+			return error('check "${check.name}" match_bare_vars is only supported for secret_refs checks')
+		}
+		if check.min_length < 0 {
+			return error('check "${check.name}" min_length must not be negative')
 		}
 		validate_check_fields('check "${check.name}"', check)!
 	}
