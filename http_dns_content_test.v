@@ -110,6 +110,15 @@ fn test_dns_sinkhole_and_expect_ips() {
 	assert !sink_v6.passed
 	assert sink_v6.code == 'dns_sinkholed'
 
+	// Mixed response (one sinkholed IP + one usable IP) returns dns_partial_sinkhole,
+	// which still fails expect: "pass" without falsely passing expect: "fail".
+	partial := dns_ip_policy_outcome(['198.18.0.42', '93.184.216.34'], [
+		'198.18.0.0/15',
+	], [], 'resolved 2')
+	assert !partial.passed
+	assert partial.code == 'dns_partial_sinkhole'
+	assert partial.code !in denial_codes('dns')
+
 	unexp := dns_ip_policy_outcome(['203.0.113.10'], [], ['10.0.0.0/8'], 'resolved 1')
 	assert !unexp.passed
 	assert unexp.code == 'dns_unexpected_ip'

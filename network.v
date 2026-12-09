@@ -200,14 +200,38 @@ fn resolve_attempt(host string, families []string, forbid_ips []string, expect_i
 }
 
 fn dns_ip_policy_outcome(ips []string, forbid_ips []string, expect_ips []string, summary string) NetworkAttempt {
-	for raw in forbid_ips {
-		pat := parse_ip_or_cidr(raw) or { continue }
+	if forbid_ips.len > 0 && ips.len > 0 {
+		mut parsed_forbid := []IpPattern{cap: forbid_ips.len}
+		mut forbid_labels := []string{cap: forbid_ips.len}
+		for raw in forbid_ips {
+			pat := parse_ip_or_cidr(raw) or { continue }
+			parsed_forbid << pat
+			forbid_labels << raw
+		}
+		mut sinkholed_count := 0
+		mut first_ip := ''
+		mut first_pat := ''
 		for ip in ips {
-			if ip_matches_pattern(ip, pat) {
-				return NetworkAttempt{
-					code:    'dns_sinkholed'
-					message: 'resolved IP ${ip} matched forbidden pattern ${raw}'
+			for idx, pat in parsed_forbid {
+				if ip_matches_pattern(ip, pat) {
+					sinkholed_count++
+					if first_ip == '' {
+						first_ip = ip
+						first_pat = forbid_labels[idx]
+					}
+					break
 				}
+			}
+		}
+		if sinkholed_count > 0 {
+			code := if sinkholed_count == ips.len {
+				'dns_sinkholed'
+			} else {
+				'dns_partial_sinkhole'
+			}
+			return NetworkAttempt{
+				code:    code
+				message: 'resolved IP ${first_ip} matched forbidden pattern ${first_pat}'
 			}
 		}
 	}
