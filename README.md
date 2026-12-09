@@ -34,6 +34,24 @@ version 1.0.
   {"name": "reviewable-change", "kind": "diff", "target": "origin/main",
    "max_files": 20, "max_lines": 400, "exclude": ["*.lock"]}
   ```
+- `test_integrity`: fail when a change against `target` (a base ref) deletes
+  or renames away test files (`test_files_deleted`), adds net skip/focus
+  markers in test files (`test_markers_added`), adds net linter/type
+  suppressions (`suppressions_added`), or (opt-in heuristic via
+  `"rules": ["assertion_drop"]`) drops net assertions in test files
+  (`assertions_removed`). Default rules are `deleted_tests`, `skip_markers`,
+  `focus_markers`, and `suppressions` (`suppressions` scans all non-excluded
+  files, so exclude docs or pattern tables if they contain literal suppression
+  strings). Unlike `diff` (which inspects tracked files only to preserve
+  existing counts), `test_integrity` scans untracked non-ignored files by
+  default so newly created test files with focus/skip markers are caught before
+  `git add`; set `"include_untracked": false` to opt out. Custom test globs can
+  be set with `include` and paths skipped with `exclude`:
+
+  ```json
+  {"name": "test-integrity", "kind": "test_integrity", "target": "origin/main",
+   "exclude": ["testdata/**"]}
+  ```
 
 Checks marked `"critical": false` produce warnings instead of a failing exit
 code.

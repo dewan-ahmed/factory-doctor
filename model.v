@@ -23,7 +23,10 @@ pub:
 	ca_file           string
 	max_files         int
 	max_lines         int
+	include           []string
 	exclude           []string
+	rules             []string
+	include_untracked bool = true
 }
 
 pub struct CheckResult {

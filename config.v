@@ -3,6 +3,9 @@ module main
 import json
 import os
 
+const test_integrity_rules = ['deleted_tests', 'skip_markers', 'focus_markers', 'suppressions',
+	'assertion_drop']
+
 fn load_config(path string) !Config {
 	content := os.read_file(path)!
 	config := json.decode(Config, content)!
@@ -27,7 +30,8 @@ fn validate_config(config Config) ! {
 		if check.name.trim_space() == '' {
 			return error('check ${index + 1} is missing a name')
 		}
-		if check.kind !in ['http', 'command', 'git_remote', 'file', 'env', 'tcp', 'dns', 'diff'] {
+		if check.kind !in ['http', 'command', 'git_remote', 'file', 'env', 'tcp', 'dns', 'diff',
+			'test_integrity'] {
 			return error('check "${check.name}" has unsupported kind "${check.kind}"')
 		}
 		if check.target.trim_space() == '' {
@@ -47,6 +51,19 @@ fn validate_config(config Config) ! {
 		}
 		if check.kind == 'diff' && check.target.starts_with('-') {
 			return error('check "${check.name}" diff target must be a git ref')
+		}
+		if check.kind == 'test_integrity' && check.target.starts_with('-') {
+			return error('check "${check.name}" test_integrity target must be a git ref')
+		}
+		if check.kind != 'test_integrity' && check.rules.len > 0 {
+			return error('check "${check.name}" rules are only supported for test_integrity checks')
+		}
+		if check.kind == 'test_integrity' {
+			for rule in check.rules {
+				if rule !in test_integrity_rules {
+					return error('check "${check.name}" has unsupported test_integrity rule "${rule}"')
+				}
+			}
 		}
 		if check.kind == 'http' && check.expect_status !in 100..600 {
 			return error('check "${check.name}" expect_status must be an HTTP status code')
