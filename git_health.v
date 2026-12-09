@@ -26,7 +26,11 @@ fn check_git_health(check CheckConfig) Outcome {
 		'--git-common-dir']) or {
 		git_capture(repo_check, ['rev-parse', '--git-common-dir']) or { git_dir }
 	}
-	mut common_dir := common_dir_raw.trim_space()
+	mut common_dir := common_dir_raw.trim_space().split('\n').last().trim_space()
+	if common_dir == '' || common_dir.starts_with('--') {
+		common_dir =
+			(git_capture(repo_check, ['rev-parse', '--git-common-dir']) or { git_dir }).trim_space()
+	}
 	if common_dir != '' && !os.is_abs_path(common_dir) {
 		common_dir = os.norm_path(os.join_path(check.target, common_dir))
 	}
