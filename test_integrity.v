@@ -67,12 +67,20 @@ const suppression_patterns = [
 const assertion_patterns = [
 	'assert ',
 	'assert(',
+	'assert!(',
 	'assert_',
+	'assertEqual(',
+	'assertEquals(',
 	'expect(',
 	'require.',
 	'assert.',
 	'Assert.',
 	'Assertions.',
+]
+
+const assertion_dot_allowed_patterns = [
+	'assertEqual(',
+	'expect(',
 ]
 
 // check_test_integrity detects deleted tests, added skip/focus markers, added
@@ -91,14 +99,29 @@ fn check_test_integrity(check CheckConfig) Outcome {
 			}
 		}
 		for change in changes {
-			if change.status != `D` || change.paths.len == 0 {
+			if change.paths.len == 0 {
 				continue
 			}
-			if check.exclude.any(diff_excluded(it, change.paths)) {
-				continue
-			}
-			if matches_any_glob(test_globs, change.paths) {
-				deleted_tests << printable(change.paths[0])
+			if change.status == `D` {
+				if check.exclude.any(diff_excluded(it, change.paths)) {
+					continue
+				}
+				if matches_any_glob(test_globs, change.paths) {
+					deleted_tests << printable(change.paths[0])
+				}
+			} else if change.status == `R` && change.paths.len >= 2 {
+				old_path := change.paths[0]
+				new_path := change.paths[1]
+				if check.exclude.any(diff_excluded(it, [old_path])) {
+					continue
+				}
+				if !matches_any_glob(test_globs, [old_path]) {
+					continue
+				}
+				new_is_excluded := check.exclude.any(diff_excluded(it, [new_path]))
+				if new_is_excluded || !matches_any_glob(test_globs, [new_path]) {
+					deleted_tests << '${printable(old_path)}->${printable(new_path)}'
+				}
 			}
 		}
 		deleted_tests.sort()
@@ -174,8 +197,7 @@ fn check_test_integrity(check CheckConfig) Outcome {
 			}
 		}
 		if is_test && 'assertion_drop' in rules {
-			net_drop := count_pattern_hits(pf.removed, assertion_patterns) - count_pattern_hits(pf.added,
-				assertion_patterns)
+			net_drop := count_assertion_hits(pf.removed) - count_assertion_hits(pf.added)
 			if net_drop > 0 {
 				assertion_findings << '${printable(pf.path)} (-${net_drop})'
 			}
@@ -239,11 +261,26 @@ fn count_pattern_hits(lines []string, patterns []string) int {
 	return total
 }
 
+fn count_assertion_hits(lines []string) int {
+	mut total := 0
+	for line in lines {
+		for pattern in assertion_patterns {
+			allow_dot := pattern in assertion_dot_allowed_patterns
+			total += count_pattern_in_line_mode(line, pattern, allow_dot)
+		}
+	}
+	return total
+}
+
 // count_pattern_in_line counts non-overlapping occurrences of pattern in line.
 // Patterns starting with an identifier character match only when the preceding
 // byte is not in [A-Za-z0-9_$.], preventing false positives like `exit(` matching
 // `xit(` or `retrofit(` matching `fit(`.
 fn count_pattern_in_line(line string, pattern string) int {
+	return count_pattern_in_line_mode(line, pattern, false)
+}
+
+fn count_pattern_in_line_mode(line string, pattern string, allow_dot bool) int {
 	if pattern.len == 0 || line.len < pattern.len {
 		return 0
 	}
@@ -253,7 +290,7 @@ fn count_pattern_in_line(line string, pattern string) int {
 	for pos <= line.len - pattern.len {
 		rel := line[pos..].index(pattern) or { break }
 		idx := pos + rel
-		if !needs_boundary || idx == 0 || !is_ident_boundary_blocker(line[idx - 1]) {
+		if !needs_boundary || idx == 0 || !is_ident_boundary_blocker(line[idx - 1], allow_dot) {
 			count++
 		}
 		pos = idx + pattern.len
@@ -265,6 +302,6 @@ fn is_ident_start(b u8) bool {
 	return (b >= `a` && b <= `z`) || (b >= `A` && b <= `Z`) || (b >= `0` && b <= `9`) || b == `_`
 }
 
-fn is_ident_boundary_blocker(b u8) bool {
-	return is_ident_start(b) || b == `$` || b == `.`
+fn is_ident_boundary_blocker(b u8, allow_dot bool) bool {
+	return is_ident_start(b) || b == `$` || (!allow_dot && b == `.`)
 }
