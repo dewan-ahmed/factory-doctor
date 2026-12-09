@@ -44,11 +44,13 @@ fn main() {
 			phase: options.phase
 		}
 	}
-	if options.output_json {
-		println(json.encode(report))
-	} else {
-		print_report(report)
+	match options.format {
+		'json' { println(json.encode(report)) }
+		'junit' { println(format_report_junit(report)) }
+		'github' { println(format_report_github(report)) }
+		else { print_report(report) }
 	}
+
 	if report.status == 'fail' {
 		exit(1)
 	}
@@ -56,7 +58,7 @@ fn main() {
 
 struct CheckOptions {
 	config_path string = 'factory-doctor.json'
-	output_json bool
+	format      string = 'text'
 	phase       string
 	// concurrency and deadline_ms override the config file when set.
 	concurrency int
@@ -66,6 +68,7 @@ struct CheckOptions {
 fn parse_check_args(args []string) !CheckOptions {
 	mut config_path := 'factory-doctor.json'
 	mut output_json := false
+	mut format_flag := ''
 	mut phase := ''
 	mut concurrency := 0
 	mut deadline_ms := -1
@@ -82,6 +85,17 @@ fn parse_check_args(args []string) !CheckOptions {
 			'--json' {
 				output_json = true
 				index++
+			}
+			'--format' {
+				if index + 1 >= args.len {
+					return error('--format requires a value (text, json, junit, github)')
+				}
+				val := args[index + 1]
+				if val !in output_formats {
+					return error('--format must be one of text, json, junit, github')
+				}
+				format_flag = val
+				index += 2
 			}
 			'--phase' {
 				if index + 1 >= args.len {
@@ -105,9 +119,10 @@ fn parse_check_args(args []string) !CheckOptions {
 			}
 		}
 	}
+	format := resolve_output_format(format_flag, output_json)!
 	return CheckOptions{
 		config_path: config_path
-		output_json: output_json
+		format:      format
 		phase:       phase
 		concurrency: concurrency
 		deadline_ms: deadline_ms
@@ -142,7 +157,7 @@ fn run_bootstrap_command(args []string) int {
 		println('wrote ${output_path}')
 		return 0
 	}
-	profile_path, output_json, strict := parse_bootstrap_args(args) or {
+	profile_path, format, strict := parse_bootstrap_args(args) or {
 		eprintln('factory-doctor: ${err}')
 		return 2
 	}
@@ -151,17 +166,20 @@ fn run_bootstrap_command(args []string) int {
 		return 2
 	}
 	report := run_bootstrap(profile)
-	if output_json {
-		println(json.encode(report))
-	} else {
-		print_bootstrap_report(report)
+	match format {
+		'json' { println(json.encode(report)) }
+		'junit' { println(format_bootstrap_junit(report)) }
+		'github' { println(format_bootstrap_github(report)) }
+		else { print_bootstrap_report(report) }
 	}
+
 	return bootstrap_exit_code(report, strict)
 }
 
-fn parse_bootstrap_args(args []string) !(string, bool, bool) {
+fn parse_bootstrap_args(args []string) !(string, string, bool) {
 	mut profile_path := 'factory-bootstrap.json'
 	mut output_json := false
+	mut format_flag := ''
 	mut strict := false
 	mut index := 0
 	for index < args.len {
@@ -177,6 +195,17 @@ fn parse_bootstrap_args(args []string) !(string, bool, bool) {
 				output_json = true
 				index++
 			}
+			'--format' {
+				if index + 1 >= args.len {
+					return error('--format requires a value (text, json, junit, github)')
+				}
+				val := args[index + 1]
+				if val !in output_formats {
+					return error('--format must be one of text, json, junit, github')
+				}
+				format_flag = val
+				index += 2
+			}
 			'--strict' {
 				strict = true
 				index++
@@ -186,7 +215,8 @@ fn parse_bootstrap_args(args []string) !(string, bool, bool) {
 			}
 		}
 	}
-	return profile_path, output_json, strict
+	format := resolve_output_format(format_flag, output_json)!
+	return profile_path, format, strict
 }
 
 fn parse_bootstrap_init_args(args []string) !(string, bool) {
@@ -231,8 +261,8 @@ fn print_help() {
 	println('factory-doctor checks whether a software factory is ready before starting costly work.')
 	println('')
 	println('Usage:')
-	println('  factory-doctor check [--config path] [--phase preflight|postflight] [--json] [--concurrency n] [--deadline-ms n]')
-	println('  factory-doctor bootstrap [--profile path] [--json] [--strict]')
+	println('  factory-doctor check [--config path] [--phase preflight|postflight] [--format text|json|junit|github] [--json] [--concurrency n] [--deadline-ms n]')
+	println('  factory-doctor bootstrap [--profile path] [--format text|json|junit|github] [--json] [--strict]')
 	println('  factory-doctor bootstrap init [--output path] [--force]')
 	println('')
 	println('Exit codes:')
