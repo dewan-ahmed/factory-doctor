@@ -1,7 +1,6 @@
 module main
 
 import os
-import time
 
 struct DiffStat {
 	path    string
@@ -12,24 +11,10 @@ struct DiffStat {
 // large to review. It compares the merge base with the working tree, so
 // uncommitted tracked changes count too.
 fn check_diff(check CheckConfig) Outcome {
-	// Git writes to a file because V's Windows pipe reader can strip the NUL
-	// separators that -z output depends on.
-	report := os.join_path(os.temp_dir(),
-		'factory-doctor-numstat-${os.getpid()}-${time.now().unix_nano()}')
-	defer {
-		os.rm(report) or {}
-	}
-	capture_command(check, 'git', ['diff', '--numstat', '-z', '--no-relative', '--output=${report}',
-		'--merge-base', check.target]) or {
+	output := git_diff_to_file(check, 'numstat', ['--numstat', '-z'], check.target) or {
 		return Outcome{
 			code:    err.msg().all_before(':')
 			message: err.msg().all_after(': ')
-		}
-	}
-	output := os.read_file(report) or {
-		return Outcome{
-			code:    'command_failed'
-			message: 'could not read git diff output'
 		}
 	}
 	mut stats := []DiffStat{}
@@ -103,50 +88,6 @@ fn parse_numstat(output string) []NumstatEntry {
 fn diff_excluded(pattern string, paths []string) bool {
 	return paths.any(glob_match(pattern, it)
 		|| (!pattern.contains('/') && glob_match(pattern, os.base(it))))
-}
-
-// capture_command runs executable with literal arguments and returns stdout.
-// Errors are formatted as "code: message".
-fn capture_command(check CheckConfig, executable string, args []string) !string {
-	path := os.find_abs_path_of_executable(executable) or {
-		return error('executable_not_found: executable "${executable}" was not found')
-	}
-	if check.working_directory != '' && !os.is_dir(check.working_directory) {
-		return error('working_directory_not_found: working directory does not exist')
-	}
-	mut process := os.new_process(path)
-	process.set_args(args)
-	process.use_pgroup = true
-	if check.working_directory != '' {
-		process.set_work_folder(check.working_directory)
-	}
-	process.set_redirect_stdio()
-	process.run()
-	started := time.now()
-	mut output := []string{}
-	for process.is_alive() {
-		if process.is_pending(.stdout) {
-			output << process.stdout_read()
-		}
-		if process.is_pending(.stderr) {
-			process.stderr_read()
-		}
-		if time.since(started).milliseconds() >= check.timeout_ms {
-			process.signal_pgkill()
-			process.wait()
-			process.close()
-			return error('command_timeout: timed out after ${check.timeout_ms} ms')
-		}
-		time.sleep(5 * time.millisecond)
-	}
-	process.wait()
-	output << process.stdout_slurp()
-	exit_code := process.code
-	process.close()
-	if exit_code != 0 {
-		return error('command_failed: git diff exit code ${exit_code}')
-	}
-	return output.join('')
 }
 
 // glob_match supports `*` (within one path segment), `**` (any depth), and `?`.
