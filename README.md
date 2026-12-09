@@ -44,15 +44,15 @@ Actions annotations.
 
 ## See it in action
 
-### Devin — Blueprint preflight & lint post-flight gate
+### Devin — Live webapp preflight & post-flight gate
 
-Verifies sandbox readiness and expected denials (`expect: "fail"`) at setup,
-then catches skipped tests and `.github/workflows/**` edits before commit—with
-optional `--format github` annotations for CI.
-Links: [Devin guide](docs/integrations/devin.md) ·
-[asciinema cast](docs/assets/demo-devin.cast).
+Recorded live inside the Devin webapp (`app.devin.ai`): Devin builds the
+binary, verifies sandbox readiness with `--phase preflight`, then catches a
+`@pytest.mark.skip` edit with `--phase postflight --format github`
+(`test_markers_added`) before removing the skip and passing `3/3` checks.
+Link: [Devin guide](docs/integrations/devin.md).
 
-![factory-doctor Devin workflow demo](docs/assets/demo-devin.svg)
+![factory-doctor live inside the Devin webapp](docs/assets/demo-devin.gif)
 
 ### Factory (Droid) — Live `SessionStart` & blocking `Stop` hook
 
