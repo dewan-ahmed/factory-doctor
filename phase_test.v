@@ -46,8 +46,13 @@ fn test_phase_validation_and_arg_parsing() {
 	assert opts.phase == 'postflight'
 	assert opts.format == 'json'
 
-	if _ := parse_check_args(['--phase', 'all']) {
-		assert false, 'expected --phase all to be rejected'
+	all_opts := parse_check_args(['--phase', 'all']) or {
+		assert false, err.msg()
+		return
+	}
+	assert all_opts.phase == 'all'
+	if _ := parse_check_args(['--phase', 'midflight']) {
+		assert false, 'expected invalid --phase value to be rejected'
 	}
 	if _ := parse_check_args(['--phase']) {
 		assert false, 'expected missing --phase value to be rejected'

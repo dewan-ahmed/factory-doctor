@@ -99,12 +99,10 @@ fn parse_check_args(args []string) !CheckOptions {
 			}
 			'--phase' {
 				if index + 1 >= args.len {
-					return error('--phase requires a value ("preflight" or "postflight")')
+					return error('--phase requires a value ("preflight", "postflight", or "all")')
 				}
 				val := args[index + 1]
-				if val !in ['preflight', 'postflight'] {
-					return error('--phase must be "preflight" or "postflight"')
-				}
+				validate_phase_filter(val)!
 				phase = val
 				index += 2
 			}

@@ -35,12 +35,7 @@ fn check_protected_paths(check CheckConfig) Outcome {
 		}
 	}
 	if check.include_untracked {
-		repo_root := git_repo_root(check) or { check.working_directory }
-		untracked_check := CheckConfig{
-			...check
-			working_directory: repo_root
-		}
-		untracked := git_untracked(untracked_check) or {
+		untracked := git_untracked(check) or {
 			return Outcome{
 				code:    err.msg().all_before(':')
 				message: err.msg().all_after(': ')
