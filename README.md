@@ -304,9 +304,13 @@ replace an existing file unless `--force` is set. Edit the profile for your
 factory, then commit it with your environment setup.
 
 Each requirement has a category, a reason, next-step guidance, and a `verify`
-method. Automated methods reuse the check kinds above. `manual` requirements
-cannot be verified locally; set `"confirmed": true` once the team has completed
-them.
+method. Automated methods reuse the access check kinds above (`env`, `http`,
+`command`, `git_remote`, `file`, `tcp`, `dns`), including `headers`, `ca_file`,
+and `expect: "fail"` for sandbox denial assertions (`blocked_as_expected` maps
+to `pass`, while `unexpectedly_allowed` and `inconclusive_denial` map to
+`missing` when required or `warn` when recommended). `manual` requirements
+cannot be verified locally; set
+`"confirmed": true` once the team has completed them.
 
 ```json
 {
@@ -320,6 +324,30 @@ them.
       "rationale": "Agents need repository access without stored credentials.",
       "guidance": "Expose a least-privilege token as SOURCE_CONTROL_TOKEN.",
       "verify": { "kind": "env", "target": "SOURCE_CONTROL_TOKEN" }
+    },
+    {
+      "id": "source_control.api-auth",
+      "category": "source_control",
+      "name": "Authenticated API access",
+      "guidance": "Verify token scope against the repository API over HTTPS.",
+      "verify": {
+        "kind": "http",
+        "target": "https://api.github.com/repos/owner/repo",
+        "headers": {
+          "Authorization": "Bearer ${env:SOURCE_CONTROL_TOKEN}"
+        }
+      }
+    },
+    {
+      "id": "environments.no-host-ssh-keys",
+      "category": "environments",
+      "name": "Host SSH keys are not mounted",
+      "guidance": "Do not mount personal SSH keys into agent sandboxes.",
+      "verify": {
+        "kind": "file",
+        "target": "/home/agent/.ssh/id_ed25519",
+        "expect": "fail"
+      }
     },
     {
       "id": "budgets.spend-limits",

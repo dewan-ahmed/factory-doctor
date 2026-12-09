@@ -181,3 +181,133 @@ fn test_write_bootstrap_template_refuses_overwrite() {
 	write_bootstrap_template(path, true)!
 	assert os.read_file(path)!.contains('"requirements"')
 }
+
+fn test_bootstrap_verification_parity_headers_and_denial() {
+	// Rejects headers on plain http:// target.
+	if _ := validate_bootstrap_profile(BootstrapProfile{
+		requirements: [
+			Requirement{
+				id:       'api.auth'
+				category: 'source_control'
+				name:     'Auth API'
+				guidance: 'Use HTTPS.'
+				verify:   Verification{
+					kind:    'http'
+					target:  'http://example.invalid/api'
+					headers: {
+						'Authorization': 'Bearer \${env:MISSING_FD_BOOTSTRAP_TOKEN}'
+					}
+				}
+			},
+		]
+	})
+	{
+		assert false, 'expected http:// with headers to fail validation'
+	} else {
+		assert err.msg().contains('https://'), err.msg()
+	}
+
+	// Unset ${env:...} header reports missing with missing_env and does not leak secret syntax.
+	env_name := 'FD_BOOTSTRAP_UNSET_SECRET_98765'
+	os.unsetenv(env_name)
+	missing_auth := run_requirement(Requirement{
+		id:       'api.auth'
+		category: 'source_control'
+		name:     'Auth API'
+		guidance: 'Export token.'
+		verify:   Verification{
+			kind:    'http'
+			target:  'https://example.invalid/api'
+			headers: {
+				'Authorization': 'Bearer \${env:${env_name}}'
+			}
+		}
+	})
+	assert missing_auth.status == 'missing'
+	assert missing_auth.code == 'missing_env'
+
+	// expect: "fail" on a missing file reports pass (blocked_as_expected).
+	missing_path := os.join_path(os.temp_dir(), 'factory-doctor-must-not-exist-98765')
+	os.rm(missing_path) or {}
+	denied := run_requirement(Requirement{
+		id:       'sandbox.no-host-key'
+		category: 'network'
+		name:     'Host key denied'
+		guidance: 'Keep host keys out of the sandbox.'
+		verify:   Verification{
+			kind:   'file'
+			target: missing_path
+			expect: 'fail'
+		}
+	})
+	assert denied.status == 'pass'
+	assert denied.code == 'blocked_as_expected'
+
+	// expect: "fail" on an existing file reports missing when required, warn when recommended.
+	allowed_req := run_requirement(Requirement{
+		id:       'sandbox.existing-file-req'
+		category: 'network'
+		name:     'Temp dir denied'
+		guidance: 'Restrict access.'
+		required: true
+		verify:   Verification{
+			kind:   'file'
+			target: os.temp_dir()
+			expect: 'fail'
+		}
+	})
+	assert allowed_req.status == 'missing'
+	assert allowed_req.code == 'unexpectedly_allowed'
+
+	allowed_opt := run_requirement(Requirement{
+		id:       'sandbox.existing-file-opt'
+		category: 'network'
+		name:     'Temp dir denied'
+		guidance: 'Restrict access.'
+		required: false
+		verify:   Verification{
+			kind:   'file'
+			target: os.temp_dir()
+			expect: 'fail'
+		}
+	})
+	assert allowed_opt.status == 'warn'
+	assert allowed_opt.code == 'unexpectedly_allowed'
+
+	// inconclusive_denial (e.g. missing_env on an expected-fail HTTP check) reports missing when required, warn when recommended.
+	inconclusive_req := run_requirement(Requirement{
+		id:       'sandbox.inconclusive-req'
+		category: 'network'
+		name:     'Inconclusive denial required'
+		guidance: 'Fix probe env.'
+		required: true
+		verify:   Verification{
+			kind:    'http'
+			target:  'https://example.invalid/api'
+			headers: {
+				'Authorization': 'Bearer \${env:${env_name}}'
+			}
+			expect:  'fail'
+		}
+	})
+	assert inconclusive_req.status == 'missing'
+	assert inconclusive_req.code == 'inconclusive_denial'
+
+	inconclusive_opt := run_requirement(Requirement{
+		id:       'sandbox.inconclusive-opt'
+		category: 'network'
+		name:     'Inconclusive denial recommended'
+		guidance: 'Fix probe env.'
+		required: false
+		verify:   Verification{
+			kind:    'http'
+			target:  'https://example.invalid/api'
+			headers: {
+				'Authorization': 'Bearer \${env:${env_name}}'
+			}
+			expect:  'fail'
+		}
+	})
+	assert inconclusive_opt.status == 'warn'
+	assert inconclusive_opt.code == 'inconclusive_denial'
+}
