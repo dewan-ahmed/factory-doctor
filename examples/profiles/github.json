@@ -1,0 +1,74 @@
+{
+  "$schema": "../../schema/bootstrap-profile.schema.json",
+  "version": 1,
+  "name": "GitHub software factory example",
+  "requirements": [
+    {
+      "id": "identity.git-author",
+      "category": "identity",
+      "name": "Git author identity",
+      "rationale": "Agent commits must be attributable to a service or human identity.",
+      "guidance": "Configure a dedicated Git user name and email for factory commits.",
+      "verify": {
+        "kind": "command",
+        "target": "git",
+        "args": ["config", "--get", "user.email"],
+        "timeout_ms": 1000
+      }
+    },
+    {
+      "id": "secrets.source-control-token",
+      "category": "secrets",
+      "name": "GitHub token in environment",
+      "rationale": "Avoid storing credentials in prompts or checked-in files.",
+      "guidance": "Export a least-privilege GitHub token as SOURCE_CONTROL_TOKEN.",
+      "verify": {
+        "kind": "env",
+        "target": "SOURCE_CONTROL_TOKEN"
+      }
+    },
+    {
+      "id": "source_control.github-repo-read",
+      "category": "source_control",
+      "name": "GitHub repository API access",
+      "rationale": "Verify the token can read repository metadata before starting work.",
+      "guidance": "Replace owner/repo with your repository and grant Contents: read.",
+      "required": false,
+      "verify": {
+        "kind": "http",
+        "target": "https://api.github.com/repos/owner/repo",
+        "headers": {
+          "Authorization": "Bearer ${env:SOURCE_CONTROL_TOKEN}",
+          "Accept": "application/vnd.github+json"
+        },
+        "expect_status": 200,
+        "timeout_ms": 5000
+      }
+    },
+    {
+      "id": "policy.github-branch-protection",
+      "category": "policy",
+      "name": "Default branch protection enabled",
+      "rationale": "Require review and status checks before agent PRs can merge.",
+      "guidance": "Enable branch protection on main and grant Administration: read (or confirm manually).",
+      "required": false,
+      "verify": {
+        "kind": "http",
+        "target": "https://api.github.com/repos/owner/repo/branches/main/protection",
+        "headers": {
+          "Authorization": "Bearer ${env:SOURCE_CONTROL_TOKEN}",
+          "Accept": "application/vnd.github+json"
+        },
+        "expect_status": 200,
+        "timeout_ms": 5000
+      }
+    },
+    {
+      "id": "policy.human-review",
+      "category": "policy",
+      "name": "Human review required for merges",
+      "guidance": "Ensure agent identities cannot self-approve or bypass CODEOWNERS.",
+      "verify": { "kind": "manual" }
+    }
+  ]
+}

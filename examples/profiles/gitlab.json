@@ -1,0 +1,72 @@
+{
+  "$schema": "../../schema/bootstrap-profile.schema.json",
+  "version": 1,
+  "name": "GitLab software factory example",
+  "requirements": [
+    {
+      "id": "identity.git-author",
+      "category": "identity",
+      "name": "Git author identity",
+      "rationale": "Agent commits must be attributable to a service or human identity.",
+      "guidance": "Configure a dedicated Git user name and email for factory commits.",
+      "verify": {
+        "kind": "command",
+        "target": "git",
+        "args": ["config", "--get", "user.email"],
+        "timeout_ms": 1000
+      }
+    },
+    {
+      "id": "secrets.source-control-token",
+      "category": "secrets",
+      "name": "GitLab token in environment",
+      "rationale": "Avoid storing credentials in prompts or checked-in files.",
+      "guidance": "Export a least-privilege GitLab project access token as SOURCE_CONTROL_TOKEN.",
+      "verify": {
+        "kind": "env",
+        "target": "SOURCE_CONTROL_TOKEN"
+      }
+    },
+    {
+      "id": "source_control.gitlab-project-read",
+      "category": "source_control",
+      "name": "GitLab project API access",
+      "rationale": "Verify the token can read project metadata before starting work.",
+      "guidance": "Replace group%2Fproject with your URL-encoded GitLab project path.",
+      "required": false,
+      "verify": {
+        "kind": "http",
+        "target": "https://gitlab.com/api/v4/projects/group%2Fproject",
+        "headers": {
+          "PRIVATE-TOKEN": "${env:SOURCE_CONTROL_TOKEN}"
+        },
+        "expect_status": 200,
+        "timeout_ms": 5000
+      }
+    },
+    {
+      "id": "policy.gitlab-protected-branches",
+      "category": "policy",
+      "name": "Protected branches configured",
+      "rationale": "Require review and pipeline checks before agent MRs can merge.",
+      "guidance": "Protect the default branch in GitLab project settings.",
+      "required": false,
+      "verify": {
+        "kind": "http",
+        "target": "https://gitlab.com/api/v4/projects/group%2Fproject/protected_branches",
+        "headers": {
+          "PRIVATE-TOKEN": "${env:SOURCE_CONTROL_TOKEN}"
+        },
+        "expect_status": 200,
+        "timeout_ms": 5000
+      }
+    },
+    {
+      "id": "policy.human-review",
+      "category": "policy",
+      "name": "Human approval required for merges",
+      "guidance": "Configure merge request approval rules so agents cannot self-approve.",
+      "verify": { "kind": "manual" }
+    }
+  ]
+}
