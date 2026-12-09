@@ -23,6 +23,9 @@ fn test_resolve_output_format_and_conflicts() {
 	if _ := parse_check_args(['--json', '--format', 'github']) {
 		assert false, 'expected conflict in parse_check_args'
 	}
+	if _ := parse_check_args(['--format', '']) {
+		assert false, 'expected empty --format to be rejected'
+	}
 
 	_, bfmt, _ := parse_bootstrap_args(['--format', 'github']) or { panic(err) }
 	assert bfmt == 'github'
@@ -30,6 +33,12 @@ fn test_resolve_output_format_and_conflicts() {
 	if _, _, _ := parse_bootstrap_args(['--json', '--format', 'junit']) {
 		assert false, 'expected conflict in parse_bootstrap_args'
 	}
+	if _, _, _ := parse_bootstrap_args(['--format', '']) {
+		assert false, 'expected empty --format to be rejected in bootstrap'
+	}
+
+	// Control characters disallowed by XML 1.0 are stripped by xml_escape.
+	assert xml_escape('ok\x1b[31mred\x00') == 'ok[31mred'
 }
 
 fn test_format_report_junit_golden_and_escaping() {
