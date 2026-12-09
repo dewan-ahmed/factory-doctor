@@ -3,10 +3,10 @@
   "$id": "https://raw.githubusercontent.com/dewan-ahmed/factory-doctor/main/schema/config.schema.json",
   "title": "factory-doctor check config",
   "type": "object",
-  "required": ["version", "checks"],
+  "required": ["checks"],
   "properties": {
     "$schema": { "type": "string" },
-    "version": { "type": "integer", "const": 1 },
+    "version": { "type": "integer", "const": 1, "default": 1 },
     "concurrency": { "type": "integer", "minimum": 1, "default": 1 },
     "deadline_ms": { "type": "integer", "minimum": 0, "default": 0 },
     "checks": {

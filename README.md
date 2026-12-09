@@ -402,12 +402,14 @@ steps belong in each requirement's `guidance` and `docs_url`.
 
 ## JSON Schemas
 
-JSON Schema (draft 2020-12) contracts are published under `schema/` and
-embedded in the binary:
+Structural JSON Schema (draft 2020-12) contracts are published under `schema/`
+and embedded in the binary (per-kind semantic rules such as `diff` limits and
+`http`-only `headers` are enforced by the CLI validator):
 
 - `schema/config.schema.json` (`factory-doctor schema config`)
 - `schema/bootstrap-profile.schema.json` (`factory-doctor schema profile`)
 - `schema/report.schema.json` (`factory-doctor schema report`)
+- `schema/bootstrap-report.schema.json` (`factory-doctor schema bootstrap-report`)
 
 ## License
 
