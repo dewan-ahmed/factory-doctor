@@ -44,10 +44,10 @@ fn check_secret_refs(check CheckConfig) Outcome {
 			}
 		}
 		if bad_prefix != '' {
-			unresolved << '${name} (forbidden prefix "${bad_prefix}")'
+			unresolved << '${name} (forbidden prefix)'
 			continue
 		}
-		if check.min_length > 0 && val.len < check.min_length {
+		if check.min_length > 0 && val.runes().len < check.min_length {
 			unresolved << '${name} (shorter than ${check.min_length})'
 		}
 	}
@@ -84,17 +84,29 @@ fn extract_secret_refs(content string) []string {
 				}
 				if is_valid_env_ref_name(name, raw.starts_with('env:')) {
 					seen[name] = true
+					i = close + 1
+					continue
 				}
-				i = close + 1
-				continue
 			}
+			i += 2
+			continue
 		}
 		// Bare $UPPER_NAME (uppercase + digits + underscore, at least 2 chars)
-		// avoids JSON Schema keywords like $schema, $id, $ref, $defs.
+		// avoids JSON Schema keywords like $schema, $id, $ref, $defs and
+		// mixed-case identifiers like $APIKey.
 		mut j := i + 1
 		if j < content.len && is_upper_or_underscore(content[j]) {
 			for j < content.len && is_upper_digit_underscore(content[j]) {
 				j++
+			}
+			if j < content.len && content[j] >= `a` && content[j] <= `z` {
+				for j < content.len && ((content[j] >= `A` && content[j] <= `Z`)
+					|| (content[j] >= `a` && content[j] <= `z`)
+					|| (content[j] >= `0` && content[j] <= `9`) || content[j] == `_`) {
+					j++
+				}
+				i = j
+				continue
 			}
 			name := content[i + 1..j]
 			if name.len >= 2 && has_upper(name) {

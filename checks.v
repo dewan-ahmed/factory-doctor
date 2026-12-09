@@ -319,11 +319,11 @@ fn check_env(check CheckConfig) Outcome {
 		if prefix != '' && val.starts_with(prefix) {
 			return Outcome{
 				code:    'env_unresolved_ref'
-				message: 'environment variable has forbidden prefix "${prefix}"'
+				message: 'environment variable starts with a forbidden prefix'
 			}
 		}
 	}
-	if check.min_length > 0 && val.len < check.min_length {
+	if check.min_length > 0 && val.runes().len < check.min_length {
 		return Outcome{
 			code:    'env_too_short'
 			message: 'environment variable is shorter than min_length ${check.min_length}'
