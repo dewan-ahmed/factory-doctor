@@ -32,7 +32,7 @@ fn validate_config(config Config) ! {
 			return error('check ${index + 1} is missing a name')
 		}
 		if check.kind !in ['http', 'command', 'git_remote', 'file', 'env', 'tcp', 'dns', 'diff',
-			'test_integrity', 'protected_paths'] {
+			'test_integrity', 'protected_paths', 'disk', 'directory_budget'] {
 			return error('check "${check.name}" has unsupported kind "${check.kind}"')
 		}
 		if check.phase != '' && check.phase !in ['preflight', 'postflight', 'any'] {
@@ -61,6 +61,37 @@ fn validate_config(config Config) ! {
 				if rule !in test_integrity_rules {
 					return error('check "${check.name}" has unsupported test_integrity rule "${rule}"')
 				}
+			}
+		}
+		if check.kind != 'disk' && (check.min_free_mb != 0 || check.min_free_pct != 0) {
+			return error('check "${check.name}" min_free_mb and min_free_pct are only supported for disk checks')
+		}
+		if check.kind == 'disk' {
+			if check.min_free_mb < 0 {
+				return error('check "${check.name}" disk min_free_mb must not be negative')
+			}
+			if check.min_free_pct < 0 || check.min_free_pct > 99 {
+				return error('check "${check.name}" disk min_free_pct must be between 1 and 99')
+			}
+			if check.min_free_mb == 0 && check.min_free_pct == 0 {
+				return error('check "${check.name}" disk requires min_free_mb or min_free_pct')
+			}
+		}
+		if check.kind != 'directory_budget' && (check.max_mb != 0
+			|| check.max_entries != 0 || check.max_stale_dirs != 0
+			|| check.stale_after_hours != 0) {
+			return error('check "${check.name}" max_mb, max_entries, max_stale_dirs, and stale_after_hours are only supported for directory_budget checks')
+		}
+		if check.kind == 'directory_budget' {
+			if check.max_mb < 0 || check.max_entries < 0 || check.max_stale_dirs < 0
+				|| check.stale_after_hours < 0 {
+				return error('check "${check.name}" directory_budget limits must not be negative')
+			}
+			if (check.max_stale_dirs > 0) != (check.stale_after_hours > 0) {
+				return error('check "${check.name}" directory_budget requires both max_stale_dirs and stale_after_hours together')
+			}
+			if check.max_mb == 0 && check.max_entries == 0 && check.max_stale_dirs == 0 {
+				return error('check "${check.name}" directory_budget requires max_mb, max_entries, or max_stale_dirs with stale_after_hours')
 			}
 		}
 		validate_check_fields('check "${check.name}"', check)!

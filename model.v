@@ -28,6 +28,12 @@ pub:
 	rules             []string
 	include_untracked bool = true
 	phase             string
+	min_free_mb       int
+	min_free_pct      int
+	max_mb            int
+	max_entries       int
+	max_stale_dirs    int
+	stale_after_hours int
 }
 
 pub struct CheckResult {
