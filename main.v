@@ -24,12 +24,26 @@ fn main() {
 		eprintln('factory-doctor: ${err}')
 		exit(2)
 	}
-	config := Config{
-		...loaded
-		concurrency: if options.concurrency > 0 { options.concurrency } else { loaded.concurrency }
-		deadline_ms: if options.deadline_ms >= 0 { options.deadline_ms } else { loaded.deadline_ms }
+	filtered := filter_checks_by_phase(loaded, options.phase) or {
+		eprintln('factory-doctor: ${err}')
+		exit(2)
 	}
-	report := run_checks(config)
+	config := Config{
+		...filtered
+		concurrency: if options.concurrency > 0 { options.concurrency } else { filtered.concurrency }
+		deadline_ms: if options.deadline_ms >= 0 {
+			options.deadline_ms
+		} else {
+			filtered.deadline_ms
+		}
+	}
+	mut report := run_checks(config)
+	if options.phase != '' {
+		report = Report{
+			...report
+			phase: options.phase
+		}
+	}
 	if options.output_json {
 		println(json.encode(report))
 	} else {
@@ -43,6 +57,7 @@ fn main() {
 struct CheckOptions {
 	config_path string = 'factory-doctor.json'
 	output_json bool
+	phase       string
 	// concurrency and deadline_ms override the config file when set.
 	concurrency int
 	deadline_ms int = -1
@@ -51,6 +66,7 @@ struct CheckOptions {
 fn parse_check_args(args []string) !CheckOptions {
 	mut config_path := 'factory-doctor.json'
 	mut output_json := false
+	mut phase := ''
 	mut concurrency := 0
 	mut deadline_ms := -1
 	mut index := 0
@@ -66,6 +82,15 @@ fn parse_check_args(args []string) !CheckOptions {
 			'--json' {
 				output_json = true
 				index++
+			}
+			'--phase' {
+				if index + 1 >= args.len {
+					return error('--phase requires a value ("preflight", "postflight", or "all")')
+				}
+				val := args[index + 1]
+				validate_phase_filter(val)!
+				phase = val
+				index += 2
 			}
 			'--concurrency' {
 				concurrency = parse_int_flag(args, index, 1)!
@@ -83,6 +108,7 @@ fn parse_check_args(args []string) !CheckOptions {
 	return CheckOptions{
 		config_path: config_path
 		output_json: output_json
+		phase:       phase
 		concurrency: concurrency
 		deadline_ms: deadline_ms
 	}
@@ -205,7 +231,7 @@ fn print_help() {
 	println('factory-doctor checks whether a software factory is ready before starting costly work.')
 	println('')
 	println('Usage:')
-	println('  factory-doctor check [--config path] [--json] [--concurrency n] [--deadline-ms n]')
+	println('  factory-doctor check [--config path] [--phase preflight|postflight] [--json] [--concurrency n] [--deadline-ms n]')
 	println('  factory-doctor bootstrap [--profile path] [--json] [--strict]')
 	println('  factory-doctor bootstrap init [--output path] [--force]')
 	println('')

@@ -60,6 +60,7 @@ fn run_check(check CheckConfig) CheckResult {
 		kind:        check.kind
 		target:      safe_target(check.kind, check.target)
 		expect:      check.expect
+		phase:       effective_phase(check)
 		status:      status
 		code:        outcome.code
 		message:     outcome.message

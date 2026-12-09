@@ -27,6 +27,7 @@ pub:
 	exclude           []string
 	rules             []string
 	include_untracked bool = true
+	phase             string
 }
 
 pub struct CheckResult {
@@ -35,6 +36,7 @@ pub:
 	kind        string
 	target      string
 	expect      string
+	phase       string
 	status      string
 	code        string
 	message     string
@@ -53,7 +55,8 @@ pub:
 
 pub struct Report {
 pub:
-	version     int = 1
+	version     int    = 1
+	phase       string = 'all'
 	status      string
 	duration_ms i64
 	checks      []CheckResult
