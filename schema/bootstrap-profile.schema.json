@@ -3,10 +3,10 @@
   "$id": "https://raw.githubusercontent.com/dewan-ahmed/factory-doctor/main/schema/bootstrap-profile.schema.json",
   "title": "factory-doctor bootstrap profile",
   "type": "object",
-  "required": ["version", "requirements"],
+  "required": ["requirements"],
   "properties": {
     "$schema": { "type": "string" },
-    "version": { "type": "integer", "const": 1 },
+    "version": { "type": "integer", "const": 1, "default": 1 },
     "name": { "type": "string" },
     "requirements": {
       "type": "array",

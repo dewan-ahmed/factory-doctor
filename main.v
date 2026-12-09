@@ -267,7 +267,7 @@ fn print_help() {
 	println('  factory-doctor check [--config path] [--phase preflight|postflight] [--format text|json|junit|github] [--json] [--concurrency n] [--deadline-ms n]')
 	println('  factory-doctor bootstrap [--profile path] [--format text|json|junit|github] [--json] [--strict]')
 	println('  factory-doctor bootstrap init [--output path] [--force]')
-	println('  factory-doctor schema config|profile|report')
+	println('  factory-doctor schema config|profile|report|bootstrap-report')
 	println('')
 	println('Exit codes:')
 	println('  0  All critical checks passed, or no required bootstrap item is missing')

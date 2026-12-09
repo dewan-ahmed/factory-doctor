@@ -197,7 +197,7 @@ fn run_requirement(requirement Requirement) RequirementResult {
 			if requirement.required { 'missing' } else { 'warn' }
 		}
 		'inconclusive_denial' {
-			'warn'
+			if requirement.required { 'missing' } else { 'warn' }
 		}
 		else {
 			match result.status {
