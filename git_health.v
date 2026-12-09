@@ -53,7 +53,11 @@ fn check_git_health(check CheckConfig) Outcome {
 	}
 
 	if check.max_path_length > 0 {
-		ls_out := git_capture(repo_check, ['-c', 'core.quotePath=false', 'ls-files', '-z']) or {
+		root_check := CheckConfig{
+			...check
+			working_directory: repo_root
+		}
+		ls_out := git_capture(root_check, ['-c', 'core.quotePath=false', 'ls-files']) or {
 			return Outcome{
 				code:    'git_corrupt'
 				message: 'git ls-files failed: ${err.msg()}'
@@ -61,11 +65,12 @@ fn check_git_health(check CheckConfig) Outcome {
 		}
 		mut longest_path := ''
 		mut longest_len := 0
-		for rel in ls_out.split('\0') {
+		for raw_line in ls_out.split('\n') {
+			rel := raw_line.trim_right('\r')
 			if rel == '' {
 				continue
 			}
-			full_len := repo_root.len + 1 + rel.len
+			full_len := path_len_for_os('${repo_root}/${rel}')
 			if full_len > check.max_path_length && full_len > longest_len {
 				longest_len = full_len
 				longest_path = rel
@@ -135,4 +140,16 @@ fn find_git_locks(git_dir string, common_dir string) []string {
 	}
 	found.sort()
 	return found
+}
+
+fn path_len_for_os(path string) int {
+	$if windows {
+		mut units := 0
+		for r in path.runes() {
+			units += if u32(r) > 0xffff { 2 } else { 1 }
+		}
+		return units
+	} $else {
+		return path.len
+	}
 }
