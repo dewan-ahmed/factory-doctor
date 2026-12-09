@@ -123,7 +123,8 @@ fn test_git_helpers_in_real_repo() {
 	assert bin_patch.binary
 	assert bin_patch.added.len == 0
 
-	// Subdirectory working_directory still returns repo-root-relative paths.
+	// Subdirectory working_directory still returns repo-root-relative paths
+	// across the entire repository, including files outside the subdirectory.
 	subdir := os.join_path(root, 'pkg')
 	os.mkdir_all(subdir) or { panic(err) }
 	os.write_file(os.join_path(subdir, 'sub.txt'), 'nested line\n') or { panic(err) }
@@ -133,7 +134,49 @@ fn test_git_helpers_in_real_repo() {
 	}
 	sub_untracked := git_untracked(sub_check) or { panic(err) }
 	assert 'pkg/sub.txt' in sub_untracked
+	assert 'untracked new.txt' in sub_untracked
 	repo_root := git_repo_root(sub_check) or { panic(err) }
 	sub_patch := read_untracked_as_patch(repo_root, 'pkg/sub.txt') or { panic(err) }
 	assert sub_patch.added == ['nested line']
+
+	// Empty untracked file returns an empty non-binary patch.
+	os.write_file(os.join_path(root, 'empty.txt'), '') or { panic(err) }
+	empty_patch := read_untracked_as_patch(root, 'empty.txt') or { panic(err) }
+	assert !empty_patch.binary
+	assert empty_patch.added.len == 0
+
+	// Untracked symlinks are skipped rather than followed.
+	$if !windows {
+		link_path := os.join_path(root, 'outside_link.txt')
+		os.symlink(os.join_path(root, 'keep me.txt'), link_path) or { panic(err) }
+		link_patch := read_untracked_as_patch(root, 'outside_link.txt') or { panic(err) }
+		assert link_patch.binary
+		assert link_patch.added.len == 0
+	}
+
+	// User diff prefix settings must not corrupt git_patch paths.
+	assert os.execute('${git} config diff.mnemonicPrefix true').exit_code == 0
+	mnemonic_patches := git_patch(check, 'main') or { panic(err) }
+	assert mnemonic_patches.any(it.path == 'keep me.txt')
+	assert os.execute('${git} config diff.noprefix true').exit_code == 0
+	noprefix_patches := git_patch(check, 'main') or { panic(err) }
+	assert noprefix_patches.any(it.path == 'keep me.txt')
+}
+
+fn test_parse_patch_large_diff_is_linear() {
+	mut lines := []string{cap: 20_005}
+	lines << 'diff --git a/big.txt b/big.txt'
+	lines << '--- /dev/null'
+	lines << '+++ b/big.txt'
+	lines << '@@ -0,0 +1,20000 @@'
+	for i in 0 .. 20_000 {
+		lines << '+line ${i}'
+	}
+	started := time.now()
+	files := parse_patch(lines.join('\n'))
+	elapsed_ms := time.since(started).milliseconds()
+	assert files.len == 1
+	assert files[0].path == 'big.txt'
+	assert files[0].added.len == 20_000
+	assert elapsed_ms < 5_000, 'parse_patch took ${elapsed_ms}ms for 20k lines'
 }

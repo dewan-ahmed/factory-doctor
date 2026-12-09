@@ -3,7 +3,6 @@ module main
 import json
 import os
 
-const diff_family_kinds = ['diff', 'test_integrity', 'protected_paths']
 const test_integrity_rules = ['deleted_tests', 'skip_markers', 'focus_markers', 'suppressions',
 	'assertion_drop']
 
@@ -44,7 +43,7 @@ fn validate_config(config Config) ! {
 		if check.expect !in ['pass', 'fail'] {
 			return error('check "${check.name}" expect must be "pass" or "fail"')
 		}
-		if check.expect == 'fail' && check.kind in diff_family_kinds {
+		if check.expect == 'fail' && denial_codes(check.kind).len == 0 {
 			return error('check "${check.name}" expect "fail" is not supported for ${check.kind} checks')
 		}
 		if check.kind == 'diff' && check.max_files < 1 && check.max_lines < 1 {
