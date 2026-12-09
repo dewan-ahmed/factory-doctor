@@ -131,6 +131,26 @@ fn validate_config(config Config) ! {
 		if check.min_length < 0 {
 			return error('check "${check.name}" min_length must not be negative')
 		}
+		if check.kind != 'http' && (check.expect_content_type != ''
+			|| check.expect_body_contains != ''
+			|| check.forbid_body_contains.len > 0) {
+			return error('check "${check.name}" expect_content_type, expect_body_contains, and forbid_body_contains are only supported for http checks')
+		}
+		if check.kind != 'dns' && (check.forbid_ips.len > 0 || check.expect_ips.len > 0) {
+			return error('check "${check.name}" forbid_ips and expect_ips are only supported for dns checks')
+		}
+		if check.kind == 'dns' {
+			for raw in check.forbid_ips {
+				parse_ip_or_cidr(raw) or {
+					return error('check "${check.name}" invalid forbid_ips entry: ${err.msg()}')
+				}
+			}
+			for raw in check.expect_ips {
+				parse_ip_or_cidr(raw) or {
+					return error('check "${check.name}" invalid expect_ips entry: ${err.msg()}')
+				}
+			}
+		}
 		validate_check_fields('check "${check.name}"', check)!
 	}
 }

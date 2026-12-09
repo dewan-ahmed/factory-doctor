@@ -137,14 +137,17 @@ for release notes and prebuilt updates.
 
 ## Checks
 
-- `http`: require an endpoint to return an expected status.
+- `http`: require an endpoint to return an expected status, with optional
+  `expect_content_type`, `expect_body_contains`, and `forbid_body_contains`
+  assertions to catch proxy block pages.
 - `command`: run a command with literal arguments and a timeout.
 - `git_remote`: confirm a Git remote and optional ref are accessible.
 - `file`: confirm a local file or directory is readable.
 - `env`: confirm an environment variable is set without printing its value.
 - `tcp`: open a TCP connection to `host:port`, then close it without sending
   data.
-- `dns`: confirm a hostname resolves to at least one address.
+- `dns`: confirm a hostname resolves to at least one address, with optional
+  `forbid_ips` and `expect_ips` (IPv4/IPv6 or CIDR) to catch DNS sinkholes.
 - `disk`: confirm a path or mount has at least `min_free_mb` MiB or
   `min_free_pct` percent free (`low_disk_space` on breach).
 - `directory_budget`: enforce a recursive directory size cap (`max_mb`),
