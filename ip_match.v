@@ -142,8 +142,14 @@ fn parse_ipv6_groups(part string) ![]u16 {
 		return []u16{}
 	}
 	tokens := part.split(':')
-	mut out := []u16{cap: tokens.len}
-	for tok in tokens {
+	mut out := []u16{cap: tokens.len + 1}
+	for idx, tok in tokens {
+		if idx == tokens.len - 1 && tok.contains('.') {
+			v4 := parse_ipv4_bytes(tok)!
+			out << (u16(v4[0]) << 8) | u16(v4[1])
+			out << (u16(v4[2]) << 8) | u16(v4[3])
+			continue
+		}
 		if tok.len == 0 || tok.len > 4 {
 			return error('bad ipv6 group')
 		}
