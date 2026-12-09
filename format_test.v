@@ -177,7 +177,9 @@ fn test_format_bootstrap_junit_and_github() {
 
 	junit := format_bootstrap_junit(report)
 	assert junit.contains('<testsuite name="factory-doctor" tests="2" failures="1" skipped="1" time="0.005">')
+	assert junit.contains('<testcase name="secrets.token" classname="secrets" time="0.005">')
 	assert junit.contains('<failure message="missing_env">TOKEN is not set</failure>')
+	assert junit.contains('<testcase name="policy.review" classname="policy" time="0.000">')
 	assert junit.contains('<skipped message="cannot be verified automatically"/>')
 
 	gh := format_bootstrap_github(report)
