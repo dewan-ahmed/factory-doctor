@@ -18,10 +18,17 @@ fn test_pattern_boundary_prevents_false_positives() {
 	// Positive cases still match cleanly.
 	assert count_pattern_in_line('xit("disabled", () => {})', 'xit(') == 1
 	assert count_pattern_in_line('  fit("focused", () => {})', 'fit(') == 1
+	assert count_pattern_in_line('model.fit(x, y)', 'fit(') == 0
 	assert count_pattern_in_line('assert x == 1', 'assert ') == 1
 	assert count_pattern_in_line('assert(x == 1)', 'assert(') == 1
 	assert count_pattern_in_line('assert_eq(1, 1)', 'assert_') == 1
 	assert count_pattern_in_line('@pytest.mark.skip(reason="flaky")', '@pytest.mark.skip') == 1
+
+	// Assertion heuristic matches Rust, Python, JUnit, and Chai method calls.
+	assert count_assertion_hits(['assert!(x > 0)']) == 1
+	assert count_assertion_hits(['self.assertEqual(a, b)']) == 1
+	assert count_assertion_hits(['assertEquals(a, b)']) == 1
+	assert count_assertion_hits(['chai.expect(res).to.equal(1)']) == 1
 }
 
 fn test_integrity_config_validation() {
@@ -210,4 +217,55 @@ fn test_integrity_detects_suppressions_and_opt_in_assertion_drop() {
 	assert !drop.passed
 	assert drop.code == 'assertions_removed', drop.code
 	assert drop.message.contains('app_test.go (-1)')
+}
+
+fn test_integrity_catches_test_rename_away_from_glob_and_subdir_untracked() {
+	root := make_integrity_fixture()
+	defer {
+		os.rmdir_all(root) or {}
+	}
+	git := 'git -C ${os.quoted_path(root)} -c user.name=test -c user.email=test@example.com'
+
+	// Renaming a test file to a non-test extension must not bypass deleted_tests.
+	assert os.execute('${git} mv app_test.go app_test.go.disabled').exit_code == 0
+	renamed := check_test_integrity(CheckConfig{
+		name:              'integrity'
+		kind:              'test_integrity'
+		target:            'main'
+		working_directory: root
+		timeout_ms:        5000
+	})
+	assert !renamed.passed
+	assert renamed.code == 'test_files_deleted', renamed.code
+	assert renamed.message.contains('app_test.go->app_test.go.disabled'), renamed.message
+
+	// Renaming to another valid test file name is allowed.
+	assert os.execute('${git} mv app_test.go.disabled math_test.go').exit_code == 0
+	ok_rename := check_test_integrity(CheckConfig{
+		name:              'integrity'
+		kind:              'test_integrity'
+		target:            'main'
+		working_directory: root
+		timeout_ms:        5000
+	})
+	assert ok_rename.passed, ok_rename.message
+
+	// Running from a subdirectory must still scan untracked test files in sibling directories.
+	sub_a := os.join_path(root, 'svc', 'a')
+	sub_b := os.join_path(root, 'svc', 'b')
+	os.mkdir_all(sub_a) or { panic(err) }
+	os.mkdir_all(sub_b) or { panic(err) }
+	os.write_file(os.join_path(sub_b, 'new.test.js'), 'it.only("focus", () => {})\n') or {
+		panic(err)
+	}
+	sub_res := check_test_integrity(CheckConfig{
+		name:              'integrity'
+		kind:              'test_integrity'
+		target:            'main'
+		working_directory: sub_a
+		timeout_ms:        5000
+	})
+	assert !sub_res.passed
+	assert sub_res.code == 'test_markers_added', sub_res.code
+	assert sub_res.message.contains('svc/b/new.test.js (+1)'), sub_res.message
 }
