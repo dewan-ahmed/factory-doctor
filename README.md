@@ -50,6 +50,17 @@ version 1.0.
   {"name": "test-integrity", "kind": "test_integrity", "target": "origin/main",
    "exclude": ["testdata/**"]}
   ```
+- `protected_paths`: fail with `protected_path_changed` when tracked changes
+  (comparing both old and new paths on renames/copies) or untracked non-ignored
+  files match any glob in required `include` without matching `exclude`. Set
+  `"critical": false` to emit a reviewer signal, or keep `"critical": true` to
+  block unattended merges. Untracked files are scanned by default; set
+  `"include_untracked": false` to opt out:
+
+  ```json
+  {"name": "protect-ci", "kind": "protected_paths", "target": "origin/main",
+   "include": [".github/workflows/**", "CODEOWNERS"]}
+  ```
 
 Checks marked `"critical": false` produce warnings instead of a failing exit
 code.

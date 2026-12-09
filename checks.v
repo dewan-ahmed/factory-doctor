@@ -34,6 +34,9 @@ fn run_check(check CheckConfig) CheckResult {
 		'test_integrity' {
 			check_test_integrity(check)
 		}
+		'protected_paths' {
+			check_protected_paths(check)
+		}
 		else {
 			Outcome{
 				code:    'unsupported_check'

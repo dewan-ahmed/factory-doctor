@@ -3,7 +3,7 @@ module main
 import json
 import os
 
-const diff_family_kinds = ['diff', 'test_integrity']
+const diff_family_kinds = ['diff', 'test_integrity', 'protected_paths']
 const test_integrity_rules = ['deleted_tests', 'skip_markers', 'focus_markers', 'suppressions',
 	'assertion_drop']
 
@@ -32,7 +32,7 @@ fn validate_config(config Config) ! {
 			return error('check ${index + 1} is missing a name')
 		}
 		if check.kind !in ['http', 'command', 'git_remote', 'file', 'env', 'tcp', 'dns', 'diff',
-			'test_integrity'] {
+			'test_integrity', 'protected_paths'] {
 			return error('check "${check.name}" has unsupported kind "${check.kind}"')
 		}
 		if check.target.trim_space() == '' {
@@ -55,6 +55,12 @@ fn validate_config(config Config) ! {
 		}
 		if check.kind == 'test_integrity' && check.target.starts_with('-') {
 			return error('check "${check.name}" test_integrity target must be a git ref')
+		}
+		if check.kind == 'protected_paths' && check.target.starts_with('-') {
+			return error('check "${check.name}" protected_paths target must be a git ref')
+		}
+		if check.kind == 'protected_paths' && check.include.len == 0 {
+			return error('check "${check.name}" protected_paths requires non-empty include')
 		}
 		if check.kind != 'test_integrity' && check.rules.len > 0 {
 			return error('check "${check.name}" rules are only supported for test_integrity checks')
