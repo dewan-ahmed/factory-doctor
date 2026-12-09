@@ -39,6 +39,9 @@ fn validate_config(config Config) ! {
 		if check.expect !in ['pass', 'fail'] {
 			return error('check "${check.name}" expect must be "pass" or "fail"')
 		}
+		if check.expect == 'fail' && denial_codes(check.kind).len == 0 {
+			return error('check "${check.name}" expect "fail" is not supported for ${check.kind} checks')
+		}
 		if check.kind == 'diff' && check.max_files < 1 && check.max_lines < 1 {
 			return error('check "${check.name}" diff requires max_files or max_lines')
 		}

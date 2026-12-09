@@ -293,6 +293,32 @@ fn test_diff_config_validation() {
 	validate_config(Config{
 		checks: [CheckConfig{ ...base.checks[0], max_lines: 10 }]
 	}) or { assert false, err.msg() }
+	validate_config(Config{
+		checks: [CheckConfig{ ...base.checks[0], max_lines: 10, expect: 'pass' }]
+	}) or { assert false, err.msg() }
+	if _ := validate_config(Config{
+		checks: [CheckConfig{ ...base.checks[0], max_lines: 10, expect: 'fail' }]
+	})
+	{
+		assert false, 'expected diff check with expect "fail" to fail validation'
+	} else {
+		assert err.msg().contains('check "reviewable" expect "fail" is not supported for diff checks')
+	}
+	if _ := validate_config(Config{
+		checks: [
+			CheckConfig{
+				name:   'token'
+				kind:   'env'
+				target: 'API_TOKEN'
+				expect: 'fail'
+			},
+		]
+	})
+	{
+		assert false, 'expected env check with expect "fail" to fail validation'
+	} else {
+		assert err.msg().contains('check "token" expect "fail" is not supported for env checks')
+	}
 }
 
 fn test_glob_match_for_excludes() {
