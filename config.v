@@ -77,7 +77,7 @@ fn validate_check_fields(label string, check CheckConfig) ! {
 	if check.expect !in ['pass', 'fail'] {
 		return error('${label} expect must be "pass" or "fail"')
 	}
-	if check.expect == 'fail' && check.kind in diff_family_kinds {
+	if check.expect == 'fail' && denial_codes(check.kind).len == 0 {
 		return error('${label} expect "fail" is not supported for ${check.kind} checks')
 	}
 	if check.kind == 'http' && check.expect_status !in 100..600 {
@@ -110,13 +110,17 @@ fn effective_phase(check CheckConfig) string {
 	return 'preflight'
 }
 
+fn validate_phase_filter(phase string) ! {
+	if phase !in ['preflight', 'postflight', 'all'] {
+		return error('--phase must be "preflight", "postflight", or "all"')
+	}
+}
+
 fn filter_checks_by_phase(config Config, phase string) !Config {
 	if phase == '' || phase == 'all' {
 		return config
 	}
-	if phase !in ['preflight', 'postflight'] {
-		return error('--phase must be "preflight" or "postflight"')
-	}
+	validate_phase_filter(phase)!
 	mut matched := []CheckConfig{}
 	for check in config.checks {
 		ep := effective_phase(check)
