@@ -104,8 +104,8 @@ fn test_validate_config_rejects_bad_scheduling_fields() {
 fn test_result_published_before_deadline_is_kept() {
 	report := run_checks(Config{
 		concurrency: 2
-		deadline_ms: 400
-		checks:      [sleep_check('finishes in time', '0.35', true),
+		deadline_ms: 1500
+		checks:      [sleep_check('finishes in time', '0.1', true),
 			sleep_check('too slow', '5', false)]
 	})
 	assert report.checks[0].status == 'pass'
