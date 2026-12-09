@@ -32,7 +32,9 @@ factory-doctor init --preset generic --output factory-doctor.json
 ```
 
    Keep `factory-doctor.json` listed in `protected_paths.include` (included by
-   default in `generic`) so an agent cannot weaken its own gate to pass.
+   default in `generic`) to catch accidental edits, and read the config from
+   `origin/main` in the `Stop` wrapper (or enforce the same gate in CI) so an
+   agent cannot weaken its own policy in the working tree.
 
 2. Add a small wrapper script at `.factory/hooks/postflight-stop.sh`
    (`chmod +x`):
@@ -48,8 +50,16 @@ if printf '%s' "$payload" | grep -q '"stop_hook_active"[[:space:]]*:[[:space:]]*
 fi
 
 repo_root=$(git rev-parse --show-toplevel 2>/dev/null || printf '%s' "${DROID_PROJECT_DIR:-.}")
-exec factory-doctor check \
-  -c "$repo_root/factory-doctor.json" \
+# Prefer the base-branch policy so working-tree edits cannot weaken the gate.
+tmp_cfg=$(mktemp)
+trap 'rm -f "$tmp_cfg"' EXIT
+if git -C "$repo_root" show origin/main:factory-doctor.json >"$tmp_cfg" 2>/dev/null; then
+  cfg="$tmp_cfg"
+else
+  cfg="$repo_root/factory-doctor.json"
+fi
+factory-doctor check \
+  -c "$cfg" \
   --phase postflight \
   --fail-exit-code 2 \
   --report-stream stderr
