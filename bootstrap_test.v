@@ -181,3 +181,81 @@ fn test_write_bootstrap_template_refuses_overwrite() {
 	write_bootstrap_template(path, true)!
 	assert os.read_file(path)!.contains('"requirements"')
 }
+
+fn test_bootstrap_verification_parity_headers_and_denial() {
+	// Rejects headers on plain http:// target.
+	if _ := validate_bootstrap_profile(BootstrapProfile{
+		requirements: [
+			Requirement{
+				id:       'api.auth'
+				category: 'source_control'
+				name:     'Auth API'
+				guidance: 'Use HTTPS.'
+				verify:   Verification{
+					kind:    'http'
+					target:  'http://example.invalid/api'
+					headers: {
+						'Authorization': 'Bearer \${env:MISSING_FD_BOOTSTRAP_TOKEN}'
+					}
+				}
+			},
+		]
+	})
+	{
+		assert false, 'expected http:// with headers to fail validation'
+	} else {
+		assert err.msg().contains('https://'), err.msg()
+	}
+
+	// Unset ${env:...} header reports missing with missing_env and does not leak secret syntax.
+	env_name := 'FD_BOOTSTRAP_UNSET_SECRET_98765'
+	os.unsetenv(env_name)
+	missing_auth := run_requirement(Requirement{
+		id:       'api.auth'
+		category: 'source_control'
+		name:     'Auth API'
+		guidance: 'Export token.'
+		verify:   Verification{
+			kind:    'http'
+			target:  'https://example.invalid/api'
+			headers: {
+				'Authorization': 'Bearer \${env:${env_name}}'
+			}
+		}
+	})
+	assert missing_auth.status == 'missing'
+	assert missing_auth.code == 'missing_env'
+
+	// expect: "fail" on a missing file reports pass (blocked_as_expected).
+	missing_path := os.join_path(os.temp_dir(), 'factory-doctor-must-not-exist-98765')
+	os.rm(missing_path) or {}
+	denied := run_requirement(Requirement{
+		id:       'sandbox.no-host-key'
+		category: 'network'
+		name:     'Host key denied'
+		guidance: 'Keep host keys out of the sandbox.'
+		verify:   Verification{
+			kind:   'file'
+			target: missing_path
+			expect: 'fail'
+		}
+	})
+	assert denied.status == 'pass'
+	assert denied.code == 'blocked_as_expected'
+
+	// expect: "fail" on an existing file reports missing (unexpectedly_allowed).
+	allowed := run_requirement(Requirement{
+		id:       'sandbox.existing-file'
+		category: 'network'
+		name:     'Temp dir denied'
+		guidance: 'Restrict access.'
+		required: false
+		verify:   Verification{
+			kind:   'file'
+			target: os.temp_dir()
+			expect: 'fail'
+		}
+	})
+	assert allowed.status == 'missing'
+	assert allowed.code == 'unexpectedly_allowed'
+}

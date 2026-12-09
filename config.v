@@ -35,18 +35,6 @@ fn validate_config(config Config) ! {
 			'test_integrity', 'protected_paths'] {
 			return error('check "${check.name}" has unsupported kind "${check.kind}"')
 		}
-		if check.target.trim_space() == '' {
-			return error('check "${check.name}" is missing a target')
-		}
-		if check.timeout_ms < 1 {
-			return error('check "${check.name}" timeout_ms must be positive')
-		}
-		if check.expect !in ['pass', 'fail'] {
-			return error('check "${check.name}" expect must be "pass" or "fail"')
-		}
-		if check.expect == 'fail' && check.kind in diff_family_kinds {
-			return error('check "${check.name}" expect "fail" is not supported for ${check.kind} checks')
-		}
 		if check.phase != '' && check.phase !in ['preflight', 'postflight', 'any'] {
 			return error('check "${check.name}" phase must be "preflight", "postflight", or "any"')
 		}
@@ -75,28 +63,40 @@ fn validate_config(config Config) ! {
 				}
 			}
 		}
-		if check.kind == 'http' && check.expect_status !in 100..600 {
-			return error('check "${check.name}" expect_status must be an HTTP status code')
+		validate_check_fields('check "${check.name}"', check)!
+	}
+}
+
+fn validate_check_fields(label string, check CheckConfig) ! {
+	if check.target.trim_space() == '' {
+		return error('${label} is missing a target')
+	}
+	if check.timeout_ms < 1 {
+		return error('${label} timeout_ms must be positive')
+	}
+	if check.expect !in ['pass', 'fail'] {
+		return error('${label} expect must be "pass" or "fail"')
+	}
+	if check.expect == 'fail' && check.kind in diff_family_kinds {
+		return error('${label} expect "fail" is not supported for ${check.kind} checks')
+	}
+	if check.kind == 'http' && check.expect_status !in 100..600 {
+		return error('${label} expect_status must be an HTTP status code')
+	}
+	if check.kind != 'http' && (check.headers.len > 0 || check.ca_file != '') {
+		return error('${label} headers and ca_file are only supported for http checks')
+	}
+	if check.kind == 'http' {
+		validate_http_headers(check.headers) or { return error('${label} ${err.msg()}') }
+		if check.headers.len > 0 && !check.target.to_lower().starts_with('https://') {
+			return error('${label} headers require an https:// target')
 		}
-		if check.kind != 'http' && (check.headers.len > 0 || check.ca_file != '') {
-			return error('check "${check.name}" headers and ca_file are only supported for http checks')
+		if check.ca_file != '' {
+			validate_ca_file(check.ca_file) or { return error('${label} ${err.msg()}') }
 		}
-		if check.kind == 'http' {
-			validate_http_headers(check.headers) or {
-				return error('check "${check.name}" ${err.msg()}')
-			}
-			if check.headers.len > 0 && !check.target.to_lower().starts_with('https://') {
-				return error('check "${check.name}" headers require an https:// target')
-			}
-			if check.ca_file != '' {
-				validate_ca_file(check.ca_file) or {
-					return error('check "${check.name}" ${err.msg()}')
-				}
-			}
-		}
-		validate_network_check(check.kind, check.target, check.args) or {
-			return error('check "${check.name}" ${err.msg()}')
-		}
+	}
+	validate_network_check(check.kind, check.target, check.args) or {
+		return error('${label} ${err.msg()}')
 	}
 }
 

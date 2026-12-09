@@ -34,8 +34,11 @@ pub:
 	kind              string = 'manual'
 	target            string
 	args              []string
-	expect_status     int = 200
-	timeout_ms        int = 3_000
+	headers           map[string]string
+	ca_file           string
+	expect            string = 'pass'
+	expect_status     int    = 200
+	timeout_ms        int    = 3_000
 	working_directory string
 }
 
@@ -120,18 +123,18 @@ fn validate_bootstrap_profile(profile BootstrapProfile) ! {
 		if requirement.confirmed {
 			return error('${label} can set confirmed only for manual verification')
 		}
-		if verify.target.trim_space() == '' {
-			return error('${label} verify is missing a target')
-		}
-		if verify.timeout_ms < 1 {
-			return error('${label} verify timeout_ms must be positive')
-		}
-		if verify.kind == 'http' && verify.expect_status !in 100..600 {
-			return error('${label} verify expect_status must be an HTTP status code')
-		}
-		validate_network_check(verify.kind, verify.target, verify.args) or {
-			return error('${label} verify ${err.msg()}')
-		}
+		validate_check_fields('${label} verify', CheckConfig{
+			name:              requirement.name
+			kind:              verify.kind
+			target:            verify.target
+			args:              verify.args
+			headers:           verify.headers
+			ca_file:           verify.ca_file
+			expect:            verify.expect
+			expect_status:     verify.expect_status
+			timeout_ms:        verify.timeout_ms
+			working_directory: verify.working_directory
+		})!
 	}
 }
 
@@ -176,6 +179,9 @@ fn run_requirement(requirement Requirement) RequirementResult {
 		kind:              verify.kind
 		target:            verify.target
 		args:              verify.args
+		headers:           verify.headers
+		ca_file:           verify.ca_file
+		expect:            verify.expect
 		expect_status:     verify.expect_status
 		timeout_ms:        verify.timeout_ms
 		critical:          requirement.required
@@ -183,10 +189,23 @@ fn run_requirement(requirement Requirement) RequirementResult {
 	}
 	started := time.now()
 	result := run_check(check)
-	status := match result.status {
-		'pass' { 'pass' }
-		'fail' { 'missing' }
-		else { 'warn' }
+	status := match result.code {
+		'blocked_as_expected' {
+			'pass'
+		}
+		'unexpectedly_allowed' {
+			'missing'
+		}
+		'inconclusive_denial' {
+			'warn'
+		}
+		else {
+			match result.status {
+				'pass' { 'pass' }
+				'fail' { 'missing' }
+				else { 'warn' }
+			}
+		}
 	}
 
 	return RequirementResult{
