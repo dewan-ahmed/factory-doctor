@@ -273,4 +273,41 @@ fn test_bootstrap_verification_parity_headers_and_denial() {
 	})
 	assert allowed_opt.status == 'warn'
 	assert allowed_opt.code == 'unexpectedly_allowed'
+
+	// inconclusive_denial (e.g. missing_env on an expected-fail HTTP check) reports missing when required, warn when recommended.
+	inconclusive_req := run_requirement(Requirement{
+		id:       'sandbox.inconclusive-req'
+		category: 'network'
+		name:     'Inconclusive denial required'
+		guidance: 'Fix probe env.'
+		required: true
+		verify:   Verification{
+			kind:    'http'
+			target:  'https://example.invalid/api'
+			headers: {
+				'Authorization': 'Bearer \${env:${env_name}}'
+			}
+			expect:  'fail'
+		}
+	})
+	assert inconclusive_req.status == 'missing'
+	assert inconclusive_req.code == 'inconclusive_denial'
+
+	inconclusive_opt := run_requirement(Requirement{
+		id:       'sandbox.inconclusive-opt'
+		category: 'network'
+		name:     'Inconclusive denial recommended'
+		guidance: 'Fix probe env.'
+		required: false
+		verify:   Verification{
+			kind:    'http'
+			target:  'https://example.invalid/api'
+			headers: {
+				'Authorization': 'Bearer \${env:${env_name}}'
+			}
+			expect:  'fail'
+		}
+	})
+	assert inconclusive_opt.status == 'warn'
+	assert inconclusive_opt.code == 'inconclusive_denial'
 }
