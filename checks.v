@@ -213,6 +213,15 @@ fn check_http(check CheckConfig) Outcome {
 			}
 		}
 	}
+	body_lower := if check.forbid_body_contains.len > 0 { response.body.to_lower() } else { '' }
+	for forbidden in check.forbid_body_contains {
+		if forbidden != '' && body_lower.contains(forbidden.to_lower()) {
+			return Outcome{
+				code:    'forbidden_body_matched'
+				message: 'response body matched forbidden text "${forbidden}"'
+			}
+		}
+	}
 	if response.status_code != check.expect_status {
 		return Outcome{
 			code:    'unexpected_http_status'
@@ -232,15 +241,6 @@ fn check_http(check CheckConfig) Outcome {
 		return Outcome{
 			code:    'unexpected_body'
 			message: 'response body did not contain expected text'
-		}
-	}
-	body_lower := if check.forbid_body_contains.len > 0 { response.body.to_lower() } else { '' }
-	for forbidden in check.forbid_body_contains {
-		if forbidden != '' && body_lower.contains(forbidden.to_lower()) {
-			return Outcome{
-				code:    'forbidden_body_matched'
-				message: 'response body matched forbidden text "${forbidden}"'
-			}
 		}
 	}
 	return Outcome{
