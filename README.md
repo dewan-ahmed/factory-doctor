@@ -59,7 +59,9 @@ Only failures that show denial count: `file_not_found` or `file_not_readable`
 for `file`, `http_request_failed` for `http`, a failed or timed-out command for
 `command` and `git_remote`, and a missing executable for `command`. Anything
 else, such as `git` not being installed for a `git_remote` check, reports
-`inconclusive_denial` and is treated as a failure.
+`inconclusive_denial` and is treated as a failure. `"expect": "fail"` is only
+supported for access checks (`http`, `command`, `git_remote`, `file`, `tcp`,
+and `dns`); configuring it on `diff` checks fails config validation.
 
 ## Build
 
