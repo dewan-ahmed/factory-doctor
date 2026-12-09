@@ -87,6 +87,13 @@ fn check_instruction_budget(check CheckConfig) Outcome {
 				message: 'no files matched include patterns'
 			}
 		}
+		if skipped_dirs > 0 {
+			return Outcome{
+				warned:  true
+				code:    'partial_scan'
+				message: '0 files, 0 bytes (~0 tokens) (${skipped_dirs} unreadable subdir(s) skipped)'
+			}
+		}
 		return Outcome{
 			passed:  true
 			code:    'ok'
