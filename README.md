@@ -397,6 +397,15 @@ steps belong in each requirement's `guidance` and `docs_url`.
 - Millisecond startup and a single native binary.
 - Useful from a terminal, CI step, or agent hook.
 
+## JSON Schemas
+
+JSON Schema (draft 2020-12) contracts are published under `schema/` and
+embedded in the binary:
+
+- `schema/config.schema.json` (`factory-doctor schema config`)
+- `schema/bootstrap-profile.schema.json` (`factory-doctor schema profile`)
+- `schema/report.schema.json` (`factory-doctor schema report`)
+
 ## License
 
 MIT

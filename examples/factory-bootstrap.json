@@ -1,4 +1,5 @@
 {
+  "$schema": "../schema/bootstrap-profile.schema.json",
   "version": 1,
   "name": "Example software factory",
   "requirements": [
