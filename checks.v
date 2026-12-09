@@ -46,6 +46,9 @@ fn run_check(check CheckConfig) CheckResult {
 		'instruction_budget' {
 			check_instruction_budget(check)
 		}
+		'git_health' {
+			check_git_health(check)
+		}
 		else {
 			Outcome{
 				code:    'unsupported_check'

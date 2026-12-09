@@ -38,6 +38,10 @@ pub:
 	warn_bytes        int
 	max_file_bytes    int
 	require_non_empty bool = true
+	check_fsck        bool
+	check_locks       bool = true
+	max_path_length   int
+	require_longpaths bool
 }
 
 pub struct CheckResult {

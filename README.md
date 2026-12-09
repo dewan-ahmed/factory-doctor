@@ -157,6 +157,12 @@ for release notes and prebuilt updates.
   traversal) against `max_bytes`, `warn_bytes`, and `max_file_bytes` (default
   phase `any`; `require_non_empty` defaults to `true` and fails on zero matches
   or empty files) to catch silent prompt truncation.
+- `git_health`: verify a local Git repository or worktree is healthy before an
+  agent runs — detects stale `.git/*.lock` files (`check_locks`, older than
+  `stale_lock_seconds`, default `60`), optional
+  `git fsck --connectivity-only --no-dangling` (`check_fsck`, set a larger
+  `timeout_ms` on large repos), tracked path length limits (`max_path_length`),
+  and `core.longpaths` (`require_longpaths`, checked on Windows only).
 - `diff`: fail when the change against a base ref is too large to review.
   `target` is the base ref, and at least one of `max_files` or `max_lines`
   (added plus deleted) is required. The check compares the merge base with

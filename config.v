@@ -32,7 +32,8 @@ fn validate_config(config Config) ! {
 			return error('check ${index + 1} is missing a name')
 		}
 		if check.kind !in ['http', 'command', 'git_remote', 'file', 'env', 'tcp', 'dns', 'diff',
-			'test_integrity', 'protected_paths', 'disk', 'directory_budget', 'instruction_budget'] {
+			'test_integrity', 'protected_paths', 'disk', 'directory_budget', 'instruction_budget',
+			'git_health'] {
 			return error('check "${check.name}" has unsupported kind "${check.kind}"')
 		}
 		if check.phase != '' && check.phase !in ['preflight', 'postflight', 'any'] {
@@ -111,6 +112,13 @@ fn validate_config(config Config) ! {
 			if check.max_bytes > 0 && check.warn_bytes >= check.max_bytes {
 				return error('check "${check.name}" instruction_budget warn_bytes must be less than max_bytes')
 			}
+		}
+		if check.kind != 'git_health'
+			&& (check.check_fsck || check.max_path_length != 0 || check.require_longpaths) {
+			return error('check "${check.name}" check_fsck, max_path_length, and require_longpaths are only supported for git_health checks')
+		}
+		if check.kind == 'git_health' && check.max_path_length < 0 {
+			return error('check "${check.name}" git_health max_path_length must not be negative')
 		}
 		validate_check_fields('check "${check.name}"', check)!
 	}

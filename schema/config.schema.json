@@ -32,7 +32,8 @@
               "protected_paths",
               "disk",
               "directory_budget",
-              "instruction_budget"
+              "instruction_budget",
+              "git_health"
             ]
           },
           "target": { "type": "string", "minLength": 1 },
@@ -75,7 +76,11 @@
           "max_bytes": { "type": "integer", "minimum": 0 },
           "warn_bytes": { "type": "integer", "minimum": 0 },
           "max_file_bytes": { "type": "integer", "minimum": 0 },
-          "require_non_empty": { "type": "boolean", "default": true }
+          "require_non_empty": { "type": "boolean", "default": true },
+          "check_fsck": { "type": "boolean", "default": false },
+          "check_locks": { "type": "boolean", "default": true },
+          "max_path_length": { "type": "integer", "minimum": 0 },
+          "require_longpaths": { "type": "boolean", "default": false }
         },
         "additionalProperties": false
       }
