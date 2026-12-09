@@ -10,6 +10,7 @@ pub:
 
 pub struct CheckConfig {
 pub:
+<<<<<<< HEAD
 	name               string
 	kind               string
 	target             string
@@ -43,6 +44,8 @@ pub:
 	stale_lock_seconds int  = 60
 	max_path_length    int
 	require_longpaths  bool
+	forbid_prefixes    []string
+	min_length         int
 }
 
 pub struct CheckResult {

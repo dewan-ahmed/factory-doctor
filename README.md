@@ -163,6 +163,13 @@ for release notes and prebuilt updates.
   `git fsck --connectivity-only --no-dangling` (`check_fsck`, set a larger
   `timeout_ms` on large repos), tracked path length limits (`max_path_length`),
   and `core.longpaths` (`require_longpaths`, checked on Windows only).
+- `secret_refs`: lint a config file (e.g. `.mcp.json`) for `${env:NAME}`,
+  `${NAME}`, and (when `match_bare_vars` is true, default) `$UPPER_VAR`
+  placeholders (ignoring escaped `$$VAR`) whose backing env vars are unset,
+  start with `forbid_prefixes`, or are shorter than `min_length` (never prints
+  secret values). When `include` globs are set, `forbid_prefixes` and
+  `min_length` apply only to matching variable names while unset references are
+  always checked. `env` checks also accept `forbid_prefixes` and `min_length`.
 - `diff`: fail when the change against a base ref is too large to review.
   `target` is the base ref, and at least one of `max_files` or `max_lines`
   (added plus deleted) is required. The check compares the merge base with
