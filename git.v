@@ -266,12 +266,18 @@ fn strip_diff_path_prefix(raw string) string {
 	return normalize_git_path(cleaned)
 }
 
+// git_repo_root returns the absolute repository root for check.working_directory.
+fn git_repo_root(check CheckConfig) !string {
+	output := git_capture(check, ['rev-parse', '--show-toplevel'])!
+	return output.trim_space()
+}
+
 // git_untracked returns untracked, non-ignored file paths relative to the
-// repository root.
+// repository root, even when working_directory is a subdirectory.
 fn git_untracked(check CheckConfig) ![]string {
 	$if windows {
 		output := git_capture(check, ['-c', 'core.quotePath=false', 'ls-files', '--others',
-			'--exclude-standard'])!
+			'--exclude-standard', '--full-name'])!
 		mut paths := []string{}
 		for raw in output.split_into_lines() {
 			trimmed := raw.trim_right('\r')
@@ -281,7 +287,8 @@ fn git_untracked(check CheckConfig) ![]string {
 		}
 		return paths
 	} $else {
-		output := git_capture(check, ['ls-files', '--others', '--exclude-standard', '-z'])!
+		output := git_capture(check, ['ls-files', '--others', '--exclude-standard', '--full-name',
+			'-z'])!
 		return parse_nul_paths(output)
 	}
 }
