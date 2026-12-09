@@ -56,9 +56,9 @@ Links: [Devin guide](docs/integrations/devin.md) ·
 
 ### Factory (Droid) — `SessionStart` & blocking `Stop` hook
 
-Runs preflight readiness on `SessionStart`, then uses `--fail-exit-code 2` on
-`Stop` so Droid blocks on critical post-flight failures without needing any
-vendor logic in the binary.
+Runs preflight readiness on `SessionStart`, then uses `--fail-exit-code 2`
+and `--report-stream stderr` in a `Stop` hook wrapper so Droid sees the failure
+reason on `stderr` and blocks cleanly without vendor logic in the binary.
 Links: [Factory guide](docs/integrations/factory.md) ·
 [asciinema cast](docs/assets/demo-factory.cast).
 
@@ -523,11 +523,16 @@ placeholder-dependent checks default to `"critical": false`:
 ./factory-doctor init --list-presets
 ```
 
-For hook runners that block on a specific non-zero exit code (such as exit
-`2`), remap check failures with `--fail-exit-code`:
+For hook runners that block on a specific non-zero exit code and read failure
+reasons from `stderr` (such as Factory Droid `Stop` hooks on exit `2`), use
+`--fail-exit-code` and `--report-stream stderr`:
 
 ```sh
-./factory-doctor check --config factory-doctor.json --phase postflight --fail-exit-code 2
+./factory-doctor check \
+  --config factory-doctor.json \
+  --phase postflight \
+  --fail-exit-code 2 \
+  --report-stream stderr
 ```
 
 Platform-specific setup guides live outside the binary under

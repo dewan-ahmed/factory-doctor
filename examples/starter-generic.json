@@ -41,7 +41,7 @@
       "kind": "protected_paths",
       "target": "origin/main",
       "phase": "postflight",
-      "include": [".github/workflows/**", "CODEOWNERS"],
+      "include": [".github/workflows/**", "CODEOWNERS", "factory-doctor.json"],
       "critical": false,
       "timeout_ms": 5000
     }

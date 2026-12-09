@@ -3,16 +3,20 @@ module main
 import json
 import os
 
-fn test_fail_exit_code_parsing() {
+fn test_fail_exit_code_and_report_stream_parsing() {
 	defaults := parse_check_args([]) or { panic(err) }
 	assert defaults.fail_exit_code == 1
+	assert defaults.report_stream == 'stdout'
 
-	remapped := parse_check_args(['--fail-exit-code', '2']) or { panic(err) }
+	remapped := parse_check_args(['--fail-exit-code', '2', '--report-stream', 'stderr']) or {
+		panic(err)
+	}
 	assert remapped.fail_exit_code == 2
+	assert remapped.report_stream == 'stderr'
 
 	for bad in [['--fail-exit-code', '0'], ['--fail-exit-code', '-1'],
 		['--fail-exit-code', '256'], ['--fail-exit-code', 'abc'],
-		['--fail-exit-code']] {
+		['--fail-exit-code'], ['--report-stream', 'file'], ['--report-stream']] {
 		if _ := parse_check_args(bad) {
 			assert false, 'expected ${bad} to be rejected'
 		}
@@ -40,6 +44,9 @@ fn test_init_args_write_and_generic_preset_safety() {
 	for check in cfg.checks {
 		if check.kind in diff_family_kinds || check.kind == 'file' || check.kind == 'http' {
 			assert !check.critical, 'placeholder-dependent check "${check.name}" must be critical: false'
+		}
+		if check.kind == 'protected_paths' {
+			assert 'factory-doctor.json' in check.include, 'starter protected_paths must protect factory-doctor.json'
 		}
 	}
 

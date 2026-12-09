@@ -38,7 +38,7 @@
 <text x="24" y="76" class="mono"><tspan class="prompt">$ </tspan><tspan class="cmd">factory-doctor check -c &quot;$DROID_PROJECT_DIR/factory-doctor.json&quot; --phase preflight</tspan></text>
 </g>
 <g class="row-2">
-<text x="24" y="96" class="mono"><tspan class="pass-tag">PASS</tspan><tspan class="plain">  Git available (10 ms)  exit code 0</tspan></text>
+<text x="24" y="96" class="mono"><tspan class="pass-tag">PASS</tspan><tspan class="plain">  Git available (15 ms)  exit code 0</tspan></text>
 </g>
 <g class="row-3">
 <text x="24" y="116" class="mono"><tspan class="pass-tag">PASS</tspan><tspan class="plain">  Repository AGENTS.md (0 ms)  file is readable</tspan></text>
@@ -50,7 +50,7 @@
 <text x="24" y="156" class="mono plain"></text>
 </g>
 <g class="row-6">
-<text x="24" y="176" class="mono summary-pass">PASS: 3 passed, 0 warned, 0 failed in 10 ms</text>
+<text x="24" y="176" class="mono summary-pass">PASS: 3 passed, 0 warned, 0 failed in 15 ms</text>
 </g>
 <g class="row-7">
 <text x="24" y="196" class="mono exit">exit 0  # session proceeds</text>
@@ -65,16 +65,16 @@
 <text x="24" y="276" class="mono"><tspan class="pass-tag">PASS</tspan><tspan class="plain">  Reviewable diff size (5 ms)  2 files, 5 lines changed against HEAD</tspan></text>
 </g>
 <g class="row-12">
-<text x="24" y="296" class="mono"><tspan class="fail-tag">FAIL</tspan><tspan class="plain">  Test integrity (26 ms)  test markers added: tests/auth_test.py (+1)</tspan></text>
+<text x="24" y="296" class="mono"><tspan class="fail-tag">FAIL</tspan><tspan class="plain">  Test integrity (29 ms)  test markers added: tests/auth_test.py (+1)</tspan></text>
 </g>
 <g class="row-13">
-<text x="24" y="316" class="mono"><tspan class="fail-tag">FAIL</tspan><tspan class="plain">  Protected CI workflows (16 ms)  protected paths changed (1): M:.github/workflows/ci.yml</tspan></text>
+<text x="24" y="316" class="mono"><tspan class="fail-tag">FAIL</tspan><tspan class="plain">  Protected CI workflows (17 ms)  protected paths changed (1): M:.github/workflows/ci.yml</tspan></text>
 </g>
 <g class="row-14">
 <text x="24" y="336" class="mono plain"></text>
 </g>
 <g class="row-15">
-<text x="24" y="356" class="mono summary-fail">FAIL: 1 passed, 0 warned, 2 failed in 48 ms</text>
+<text x="24" y="356" class="mono summary-fail">FAIL: 1 passed, 0 warned, 2 failed in 53 ms</text>
 </g>
 <g class="row-16">
 <text x="24" y="376" class="mono exit">exit 2  # Droid blocks stop until violations are fixed</text>
