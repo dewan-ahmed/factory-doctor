@@ -118,7 +118,7 @@ fn apply_expectation(kind string, expect string, observed Outcome) Outcome {
 fn denial_codes(kind string) []string {
 	return match kind {
 		'http' {
-			['http_request_failed']
+			['http_request_failed', 'forbidden_body_matched']
 		}
 		'command' {
 			['executable_not_found', 'command_failed', 'command_timeout']
@@ -134,7 +134,7 @@ fn denial_codes(kind string) []string {
 				'tcp_connect_failed']
 		}
 		'dns' {
-			['dns_resolution_failed']
+			['dns_resolution_failed', 'dns_sinkholed']
 		}
 		else {
 			[]string{}
@@ -181,6 +181,7 @@ fn check_http(check CheckConfig) Outcome {
 			''
 		}
 	}
+	need_body := check.expect_body_contains != '' || check.forbid_body_contains.len > 0
 	response := http.fetch(
 		url:                    check.target
 		method:                 .get
@@ -193,7 +194,7 @@ fn check_http(check CheckConfig) Outcome {
 		read_timeout:           i64(check.timeout_ms) * time.millisecond
 		write_timeout:          i64(check.timeout_ms) * time.millisecond
 		max_retries:            1
-		stop_receiving_limit:   2_048
+		stop_receiving_limit:   if need_body { 65_536 } else { 2_048 }
 	) or {
 		code := http_error_code(err.msg())
 		message := redact(err.msg(), auth.secrets)
@@ -212,10 +213,34 @@ fn check_http(check CheckConfig) Outcome {
 			}
 		}
 	}
+	body_lower := if check.forbid_body_contains.len > 0 { response.body.to_lower() } else { '' }
+	for forbidden in check.forbid_body_contains {
+		if forbidden != '' && body_lower.contains(forbidden.to_lower()) {
+			return Outcome{
+				code:    'forbidden_body_matched'
+				message: 'response body matched forbidden text "${forbidden}"'
+			}
+		}
+	}
 	if response.status_code != check.expect_status {
 		return Outcome{
 			code:    'unexpected_http_status'
 			message: 'expected ${check.expect_status}, received ${response.status_code}'
+		}
+	}
+	if check.expect_content_type != '' {
+		ct := response.header.get(.content_type) or { '' }
+		if !ct.to_lower().contains(check.expect_content_type.to_lower()) {
+			return Outcome{
+				code:    'unexpected_content_type'
+				message: 'expected Content-Type containing "${check.expect_content_type}", received "${ct}"'
+			}
+		}
+	}
+	if check.expect_body_contains != '' && !response.body.contains(check.expect_body_contains) {
+		return Outcome{
+			code:    'unexpected_body'
+			message: 'response body did not contain expected text'
 		}
 	}
 	return Outcome{

@@ -164,11 +164,11 @@ fn dial_tcp_address(address string, dials chan NetworkAttempt) {
 
 fn check_dns(check CheckConfig) Outcome {
 	result := chan NetworkAttempt{cap: 1}
-	spawn resolve_attempt(check.target, check.args, result)
+	spawn resolve_attempt(check.target, check.args, check.forbid_ips, check.expect_ips, result)
 	return wait_for_attempt(result, check.timeout_ms, 'dns_resolution_failed')
 }
 
-fn resolve_attempt(host string, families []string, result chan NetworkAttempt) {
+fn resolve_attempt(host string, families []string, forbid_ips []string, expect_ips []string, result chan NetworkAttempt) {
 	addrs := net.resolve_addrs(host, .unspec, .tcp) or {
 		result <- NetworkAttempt{
 			code:    'dns_resolution_failed'
@@ -178,14 +178,89 @@ fn resolve_attempt(host string, families []string, result chan NetworkAttempt) {
 	}
 	mut ipv4 := 0
 	mut ipv6 := 0
+	mut ips := []string{cap: addrs.len}
 	for addr in addrs {
 		match addr.family() {
 			.ip { ipv4++ }
 			.ip6 { ipv6++ }
 			else {}
 		}
+
+		ip := extract_ip_from_addr(addr.str())
+		if ip != '' && ip !in ips {
+			ips << ip
+		}
 	}
-	result <- dns_outcome(ipv4, ipv6, families)
+	base := dns_outcome(ipv4, ipv6, families)
+	if !base.passed {
+		result <- base
+		return
+	}
+	result <- dns_ip_policy_outcome(ips, forbid_ips, expect_ips, base.message)
+}
+
+fn dns_ip_policy_outcome(ips []string, forbid_ips []string, expect_ips []string, summary string) NetworkAttempt {
+	if forbid_ips.len > 0 && ips.len > 0 {
+		mut parsed_forbid := []IpPattern{cap: forbid_ips.len}
+		mut forbid_labels := []string{cap: forbid_ips.len}
+		for raw in forbid_ips {
+			pat := parse_ip_or_cidr(raw) or { continue }
+			parsed_forbid << pat
+			forbid_labels << raw
+		}
+		mut sinkholed_count := 0
+		mut first_ip := ''
+		mut first_pat := ''
+		for ip in ips {
+			for idx, pat in parsed_forbid {
+				if ip_matches_pattern(ip, pat) {
+					sinkholed_count++
+					if first_ip == '' {
+						first_ip = ip
+						first_pat = forbid_labels[idx]
+					}
+					break
+				}
+			}
+		}
+		if sinkholed_count > 0 {
+			code := if sinkholed_count == ips.len {
+				'dns_sinkholed'
+			} else {
+				'dns_partial_sinkhole'
+			}
+			return NetworkAttempt{
+				code:    code
+				message: 'resolved IP ${first_ip} matched forbidden pattern ${first_pat}'
+			}
+		}
+	}
+	if expect_ips.len > 0 {
+		mut matched := false
+		for raw in expect_ips {
+			pat := parse_ip_or_cidr(raw) or { continue }
+			for ip in ips {
+				if ip_matches_pattern(ip, pat) {
+					matched = true
+					break
+				}
+			}
+			if matched {
+				break
+			}
+		}
+		if !matched {
+			return NetworkAttempt{
+				code:    'dns_unexpected_ip'
+				message: 'resolved IP(s) [${ips.join(', ')}] did not match expect_ips'
+			}
+		}
+	}
+	return NetworkAttempt{
+		passed:  true
+		code:    'ok'
+		message: summary
+	}
 }
 
 fn dns_outcome(ipv4 int, ipv6 int, families []string) NetworkAttempt {

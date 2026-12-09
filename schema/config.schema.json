@@ -85,7 +85,12 @@
           "require_longpaths": { "type": "boolean", "default": false },
           "forbid_prefixes": { "type": "array", "items": { "type": "string" } },
           "min_length": { "type": "integer", "minimum": 0 },
-          "match_bare_vars": { "type": "boolean", "default": true }
+          "match_bare_vars": { "type": "boolean", "default": true },
+          "expect_content_type": { "type": "string" },
+          "expect_body_contains": { "type": "string" },
+          "forbid_body_contains": { "type": "array", "items": { "type": "string" } },
+          "forbid_ips": { "type": "array", "items": { "type": "string" } },
+          "expect_ips": { "type": "array", "items": { "type": "string" } }
         },
         "additionalProperties": false
       }
