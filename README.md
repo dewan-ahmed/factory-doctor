@@ -397,6 +397,29 @@ steps belong in each requirement's `guidance` and `docs_url`.
 - Millisecond startup and a single native binary.
 - Useful from a terminal, CI step, or agent hook.
 
+## Starter config and integration guides
+
+Generate a vendor-neutral starter config (`factory-doctor.json`) where all
+placeholder-dependent checks default to `"critical": false`:
+
+```sh
+./factory-doctor init --preset generic --output factory-doctor.json
+./factory-doctor init --list-presets
+```
+
+For hook runners that block on a specific non-zero exit code (such as exit
+`2`), remap check failures with `--fail-exit-code`:
+
+```sh
+./factory-doctor check --config factory-doctor.json --phase postflight --fail-exit-code 2
+```
+
+Platform-specific setup guides live outside the binary under
+`docs/integrations/`:
+
+- [Factory (Droid)](docs/integrations/factory.md)
+- [Devin](docs/integrations/devin.md)
+
 ## JSON Schemas
 
 JSON Schema (draft 2020-12) contracts are published under `schema/` and

@@ -1,0 +1,49 @@
+{
+  "$schema": "https://raw.githubusercontent.com/dewan-ahmed/factory-doctor/main/schema/config.schema.json",
+  "version": 1,
+  "checks": [
+    {
+      "name": "Git executable",
+      "kind": "command",
+      "target": "git",
+      "args": ["--version"],
+      "phase": "preflight",
+      "timeout_ms": 2000
+    },
+    {
+      "name": "Agent instructions present",
+      "kind": "file",
+      "target": "AGENTS.md",
+      "phase": "preflight",
+      "critical": false,
+      "timeout_ms": 500
+    },
+    {
+      "name": "Review size cap against origin/main",
+      "kind": "diff",
+      "target": "origin/main",
+      "phase": "postflight",
+      "max_files": 25,
+      "max_lines": 1000,
+      "critical": false,
+      "timeout_ms": 5000
+    },
+    {
+      "name": "Test integrity against origin/main",
+      "kind": "test_integrity",
+      "target": "origin/main",
+      "phase": "postflight",
+      "critical": false,
+      "timeout_ms": 5000
+    },
+    {
+      "name": "Protected governance paths",
+      "kind": "protected_paths",
+      "target": "origin/main",
+      "phase": "postflight",
+      "include": [".github/workflows/**", "CODEOWNERS"],
+      "critical": false,
+      "timeout_ms": 5000
+    }
+  ]
+}
