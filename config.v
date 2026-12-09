@@ -113,12 +113,13 @@ fn validate_config(config Config) ! {
 				return error('check "${check.name}" instruction_budget warn_bytes must be less than max_bytes')
 			}
 		}
-		if check.kind != 'git_health'
-			&& (check.check_fsck || check.max_path_length != 0 || check.require_longpaths) {
-			return error('check "${check.name}" check_fsck, max_path_length, and require_longpaths are only supported for git_health checks')
+		if check.kind != 'git_health' && (check.check_fsck
+			|| check.max_path_length != 0 || check.require_longpaths
+			|| check.stale_lock_seconds != 60) {
+			return error('check "${check.name}" check_fsck, stale_lock_seconds, max_path_length, and require_longpaths are only supported for git_health checks')
 		}
-		if check.kind == 'git_health' && check.max_path_length < 0 {
-			return error('check "${check.name}" git_health max_path_length must not be negative')
+		if check.kind == 'git_health' && (check.max_path_length < 0 || check.stale_lock_seconds < 0) {
+			return error('check "${check.name}" git_health max_path_length and stale_lock_seconds must not be negative')
 		}
 		validate_check_fields('check "${check.name}"', check)!
 	}

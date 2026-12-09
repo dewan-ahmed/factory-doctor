@@ -79,6 +79,7 @@
           "require_non_empty": { "type": "boolean", "default": true },
           "check_fsck": { "type": "boolean", "default": false },
           "check_locks": { "type": "boolean", "default": true },
+          "stale_lock_seconds": { "type": "integer", "minimum": 0, "default": 60 },
           "max_path_length": { "type": "integer", "minimum": 0 },
           "require_longpaths": { "type": "boolean", "default": false }
         },

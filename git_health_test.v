@@ -38,20 +38,36 @@ fn test_git_health_healthy_locks_paths_longpaths_and_fsck() {
 	assert ok_res.code == 'ok'
 	assert ok_res.phase == 'preflight'
 
-	// Stale lock file fails with git_lock_present.
+	// Fresh lock file is ignored under default stale_lock_seconds (60),
+	// and caught when stale_lock_seconds is 0.
 	lock_file := os.join_path(tmp, '.git', 'index.lock')
 	os.write_file(lock_file, '') or { panic(err) }
-	lock_res := run_check(CheckConfig{
-		name:        'Stale lock'
+	fresh_lock_res := run_check(CheckConfig{
+		name:        'Fresh lock ignored'
 		kind:        'git_health'
 		target:      tmp
 		check_locks: true
 		timeout_ms:  10_000
 	})
+	assert fresh_lock_res.status == 'pass'
+
+	lock_res := run_check(CheckConfig{
+		name:               'Stale lock'
+		kind:               'git_health'
+		target:             tmp
+		check_locks:        true
+		stale_lock_seconds: 0
+		timeout_ms:         10_000
+	})
 	assert lock_res.status == 'fail'
 	assert lock_res.code == 'git_lock_present'
 	assert lock_res.message.contains('index.lock')
 	os.rm(lock_file) or { panic(err) }
+
+	// Timeout error mapping stays command_timeout rather than git_corrupt.
+	to_out := git_health_error('command_timeout: timed out after 3000 ms', 'git_corrupt',
+		'git fsck failed')
+	assert to_out.code == 'command_timeout'
 
 	// Path length limit check.
 	deep_dir := os.join_path(tmp, 'a', 'b', 'c', 'd')
@@ -72,28 +88,16 @@ fn test_git_health_healthy_locks_paths_longpaths_and_fsck() {
 	assert path_fail.status == 'fail'
 	assert path_fail.code == 'path_too_long'
 
-	// core.longpaths check.
+	// core.longpaths helper checks the git setting directly (and run_check only enforces on Windows).
 	git_capture(base, ['config', 'core.longpaths', 'false']) or { panic(err) }
-	lp_fail := run_check(CheckConfig{
-		name:              'Require longpaths'
-		kind:              'git_health'
-		target:            tmp
-		require_longpaths: true
-		timeout_ms:        10_000
-	})
-	assert lp_fail.status == 'fail'
-	assert lp_fail.code == 'longpaths_disabled'
+	lp_helper_fail := check_git_longpaths(base)
+	assert !lp_helper_fail.passed
+	assert lp_helper_fail.code == 'longpaths_disabled'
 
 	git_capture(base, ['config', 'core.longpaths', 'true']) or { panic(err) }
-	lp_pass := run_check(CheckConfig{
-		name:              'Require longpaths ok'
-		kind:              'git_health'
-		target:            tmp
-		require_longpaths: true
-		timeout_ms:        10_000
-	})
-	assert lp_pass.status == 'pass'
-	assert lp_pass.code == 'ok'
+	lp_helper_pass := check_git_longpaths(base)
+	assert lp_helper_pass.passed
+	assert lp_helper_pass.code == 'ok'
 
 	// Non-git directory fails with not_a_git_repo.
 	not_repo := os.join_path(os.temp_dir(), 'fd_not_git_${time.now().unix_nano()}')
