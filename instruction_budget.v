@@ -161,7 +161,8 @@ fn check_instruction_budget(check CheckConfig) Outcome {
 
 fn dir_is_excluded(rel_dir string, patterns []string) bool {
 	for pat in patterns {
-		if (pat == '**' || pat.ends_with('/**')) && diff_excluded(pat, ['${rel_dir}/_']) {
+		if (pat == '**' || pat.ends_with('/**') || pat.ends_with('/**/*'))
+			&& diff_excluded(pat, ['${rel_dir}/_']) {
 			return true
 		}
 	}

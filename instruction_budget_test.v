@@ -133,6 +133,7 @@ fn test_instruction_budget_validation() {
 
 fn test_instruction_budget_prunes_excluded_dirs() {
 	assert dir_is_excluded('node_modules', ['node_modules/**'])
+	assert dir_is_excluded('node_modules', ['node_modules/**/*'])
 	assert dir_is_excluded('packages/app/node_modules', ['**/node_modules/**'])
 	assert !dir_is_excluded('.rules', ['.rules/*'])
 	assert !dir_is_excluded('src', ['node_modules/**'])
