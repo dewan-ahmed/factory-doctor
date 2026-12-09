@@ -1,4 +1,5 @@
 {
+  "$schema": "https://raw.githubusercontent.com/dewan-ahmed/factory-doctor/main/schema/bootstrap-profile.schema.json",
   "version": 1,
   "name": "Example software factory",
   "requirements": [
