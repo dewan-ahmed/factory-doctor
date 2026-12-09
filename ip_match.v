@@ -113,8 +113,8 @@ fn parse_ipv6_bytes(raw string) ![]u8 {
 	mut groups := []u16{}
 	if s.contains('::') {
 		halves := s.split('::')
-		left := parse_ipv6_groups(halves[0])!
-		right := parse_ipv6_groups(halves[1])!
+		left := parse_ipv6_groups(halves[0], false)!
+		right := parse_ipv6_groups(halves[1], true)!
 		if left.len + right.len > 8 {
 			return error('too many groups')
 		}
@@ -124,7 +124,7 @@ fn parse_ipv6_bytes(raw string) ![]u8 {
 		}
 		groups << right
 	} else {
-		groups = parse_ipv6_groups(s)!
+		groups = parse_ipv6_groups(s, true)!
 		if groups.len != 8 {
 			return error('expected 8 groups')
 		}
@@ -137,14 +137,14 @@ fn parse_ipv6_bytes(raw string) ![]u8 {
 	return out
 }
 
-fn parse_ipv6_groups(part string) ![]u16 {
+fn parse_ipv6_groups(part string, allow_v4_tail bool) ![]u16 {
 	if part == '' {
 		return []u16{}
 	}
 	tokens := part.split(':')
 	mut out := []u16{cap: tokens.len + 1}
 	for idx, tok in tokens {
-		if idx == tokens.len - 1 && tok.contains('.') {
+		if allow_v4_tail && idx == tokens.len - 1 && tok.contains('.') {
 			v4 := parse_ipv4_bytes(tok)!
 			out << (u16(v4[0]) << 8) | u16(v4[1])
 			out << (u16(v4[2]) << 8) | u16(v4[3])
