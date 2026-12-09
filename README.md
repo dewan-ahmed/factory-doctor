@@ -149,7 +149,20 @@ for release notes and prebuilt updates.
   `min_free_pct` percent free (`low_disk_space` on breach).
 - `directory_budget`: enforce a recursive directory size cap (`max_mb`),
   direct child cap (`max_entries`), or stale subdirectory cap
-  (`max_stale_dirs` + `stale_after_hours`), skipping symlinks.
+  (`max_stale_dirs` + `stale_after_hours`, heuristic based on directory mtime),
+  skipping symlinks and warning (`partial_scan`) if unreadable subdirectories
+  were skipped.
+- `instruction_budget`: measure combined byte size of matched instruction and
+  rule files (`include`/`exclude` globs, pruning excluded directories during
+  traversal) against `max_bytes`, `warn_bytes`, and `max_file_bytes` (default
+  phase `any`; `require_non_empty` defaults to `true` and fails on zero matches
+  or empty files) to catch silent prompt truncation.
+- `git_health`: verify a local Git repository or worktree is healthy before an
+  agent runs — detects stale `.git/*.lock` files (`check_locks`, older than
+  `stale_lock_seconds`, default `60`), optional
+  `git fsck --connectivity-only --no-dangling` (`check_fsck`, set a larger
+  `timeout_ms` on large repos), tracked path length limits (`max_path_length`),
+  and `core.longpaths` (`require_longpaths`, checked on Windows only).
 - `diff`: fail when the change against a base ref is too large to review.
   `target` is the base ref, and at least one of `max_files` or `max_lines`
   (added plus deleted) is required. The check compares the merge base with

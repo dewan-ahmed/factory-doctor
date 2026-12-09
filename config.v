@@ -32,7 +32,8 @@ fn validate_config(config Config) ! {
 			return error('check ${index + 1} is missing a name')
 		}
 		if check.kind !in ['http', 'command', 'git_remote', 'file', 'env', 'tcp', 'dns', 'diff',
-			'test_integrity', 'protected_paths', 'disk', 'directory_budget'] {
+			'test_integrity', 'protected_paths', 'disk', 'directory_budget', 'instruction_budget',
+			'git_health'] {
 			return error('check "${check.name}" has unsupported kind "${check.kind}"')
 		}
 		if check.phase != '' && check.phase !in ['preflight', 'postflight', 'any'] {
@@ -94,6 +95,32 @@ fn validate_config(config Config) ! {
 				return error('check "${check.name}" directory_budget requires max_mb, max_entries, or max_stale_dirs with stale_after_hours')
 			}
 		}
+		if check.kind != 'instruction_budget'
+			&& (check.max_bytes != 0 || check.warn_bytes != 0 || check.max_file_bytes != 0) {
+			return error('check "${check.name}" max_bytes, warn_bytes, and max_file_bytes are only supported for instruction_budget checks')
+		}
+		if check.kind == 'instruction_budget' {
+			if check.include.len == 0 {
+				return error('check "${check.name}" instruction_budget requires non-empty include')
+			}
+			if check.max_bytes < 0 || check.warn_bytes < 0 || check.max_file_bytes < 0 {
+				return error('check "${check.name}" instruction_budget byte limits must not be negative')
+			}
+			if check.max_bytes == 0 && check.warn_bytes == 0 && check.max_file_bytes == 0 {
+				return error('check "${check.name}" instruction_budget requires max_bytes, warn_bytes, or max_file_bytes')
+			}
+			if check.max_bytes > 0 && check.warn_bytes >= check.max_bytes {
+				return error('check "${check.name}" instruction_budget warn_bytes must be less than max_bytes')
+			}
+		}
+		if check.kind != 'git_health' && (check.check_fsck
+			|| check.max_path_length != 0 || check.require_longpaths
+			|| check.stale_lock_seconds != 60) {
+			return error('check "${check.name}" check_fsck, stale_lock_seconds, max_path_length, and require_longpaths are only supported for git_health checks')
+		}
+		if check.kind == 'git_health' && (check.max_path_length < 0 || check.stale_lock_seconds < 0) {
+			return error('check "${check.name}" git_health max_path_length and stale_lock_seconds must not be negative')
+		}
 		validate_check_fields('check "${check.name}"', check)!
 	}
 }
@@ -137,6 +164,9 @@ fn effective_phase(check CheckConfig) string {
 	}
 	if check.kind in diff_family_kinds {
 		return 'postflight'
+	}
+	if check.kind == 'instruction_budget' {
+		return 'any'
 	}
 	return 'preflight'
 }
