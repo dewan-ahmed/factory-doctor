@@ -54,15 +54,17 @@ Links: [Devin guide](docs/integrations/devin.md) ·
 
 ![factory-doctor Devin workflow demo](docs/assets/demo-devin.svg)
 
-### Factory (Droid) — `SessionStart` & blocking `Stop` hook
+### Factory (Droid) — Live `SessionStart` & blocking `Stop` hook
 
-Runs preflight readiness on `SessionStart`, then uses `--fail-exit-code 2`
-and `--report-stream stderr` in a `Stop` hook wrapper so Droid sees the failure
-reason on `stderr` and blocks cleanly without vendor logic in the binary.
+Recorded live inside Factory Droid CLI (`v1.30.0`): `SessionStart` runs
+preflight checks on startup, then when Droid adds `@pytest.mark.skip`, the
+`Stop` hook (`--fail-exit-code 2 --report-stream stderr`) blocks with the
+`test_integrity` failure on `stderr` until Droid removes the skip and the
+gate exits `0`.
 Links: [Factory guide](docs/integrations/factory.md) ·
 [asciinema cast](docs/assets/demo-factory.cast).
 
-![factory-doctor Factory Droid workflow demo](docs/assets/demo-factory.svg)
+![factory-doctor live inside Factory Droid CLI](docs/assets/demo-factory.gif)
 
 ---
 
