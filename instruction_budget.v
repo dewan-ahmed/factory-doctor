@@ -36,6 +36,12 @@ fn check_instruction_budget(check CheckConfig) Outcome {
 			}
 		}
 		for entry in entries {
+			if time.now() > deadline {
+				return Outcome{
+					code:    'directory_scan_timeout'
+					message: 'instruction scan exceeded ${check.timeout_ms} ms'
+				}
+			}
 			if entry == '.git' {
 				continue
 			}
