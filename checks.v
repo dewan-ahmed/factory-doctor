@@ -118,7 +118,7 @@ fn apply_expectation(kind string, expect string, observed Outcome) Outcome {
 fn denial_codes(kind string) []string {
 	return match kind {
 		'http' {
-			['http_request_failed']
+			['http_request_failed', 'forbidden_body_matched']
 		}
 		'command' {
 			['executable_not_found', 'command_failed', 'command_timeout']
@@ -134,7 +134,7 @@ fn denial_codes(kind string) []string {
 				'tcp_connect_failed']
 		}
 		'dns' {
-			['dns_resolution_failed']
+			['dns_resolution_failed', 'dns_sinkholed']
 		}
 		else {
 			[]string{}
@@ -238,7 +238,7 @@ fn check_http(check CheckConfig) Outcome {
 	for forbidden in check.forbid_body_contains {
 		if forbidden != '' && body_lower.contains(forbidden.to_lower()) {
 			return Outcome{
-				code:    'unexpected_body'
+				code:    'forbidden_body_matched'
 				message: 'response body matched forbidden text "${forbidden}"'
 			}
 		}

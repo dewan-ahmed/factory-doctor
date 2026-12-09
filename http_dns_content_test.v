@@ -69,7 +69,22 @@ fn test_http_content_type_and_body_assertions() {
 	})
 	_ := <-done3
 	assert body_fail.status == 'fail'
-	assert body_fail.code == 'unexpected_body'
+	assert body_fail.code == 'forbidden_body_matched'
+
+	// forbidden_body_matched counts as an expected denial under expect: "fail".
+	port3b, done3b := start_local_http_fixture('text/html',
+		'<html><body>ACCESS DENIED by Gateway</body></html>')
+	body_denied := run_check(CheckConfig{
+		name:                 'Proxy block expected denial'
+		kind:                 'http'
+		target:               'http://127.0.0.1:${port3b}/api'
+		expect:               'fail'
+		expect_status:        200
+		forbid_body_contains: ['access denied']
+	})
+	_ := <-done3b
+	assert body_denied.status == 'pass'
+	assert body_denied.code == 'blocked_as_expected'
 
 	// Missing expect_body_contains fails.
 	port4, done4 := start_local_http_fixture('application/json', '{"status":"degraded"}')
@@ -114,6 +129,17 @@ fn test_dns_sinkhole_and_expect_ips() {
 	})
 	assert local_sink.status == 'fail'
 	assert local_sink.code == 'dns_sinkholed'
+
+	// dns_sinkholed counts as an expected denial under expect: "fail".
+	local_sink_denied := run_check(CheckConfig{
+		name:       'Localhost sinkhole expected denial'
+		kind:       'dns'
+		target:     'localhost'
+		expect:     'fail'
+		forbid_ips: ['127.0.0.0/8', '::1']
+	})
+	assert local_sink_denied.status == 'pass'
+	assert local_sink_denied.code == 'blocked_as_expected'
 }
 
 fn test_http_and_dns_fd18_config_validation() {
