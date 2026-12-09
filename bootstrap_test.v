@@ -243,9 +243,24 @@ fn test_bootstrap_verification_parity_headers_and_denial() {
 	assert denied.status == 'pass'
 	assert denied.code == 'blocked_as_expected'
 
-	// expect: "fail" on an existing file reports missing (unexpectedly_allowed).
-	allowed := run_requirement(Requirement{
-		id:       'sandbox.existing-file'
+	// expect: "fail" on an existing file reports missing when required, warn when recommended.
+	allowed_req := run_requirement(Requirement{
+		id:       'sandbox.existing-file-req'
+		category: 'network'
+		name:     'Temp dir denied'
+		guidance: 'Restrict access.'
+		required: true
+		verify:   Verification{
+			kind:   'file'
+			target: os.temp_dir()
+			expect: 'fail'
+		}
+	})
+	assert allowed_req.status == 'missing'
+	assert allowed_req.code == 'unexpectedly_allowed'
+
+	allowed_opt := run_requirement(Requirement{
+		id:       'sandbox.existing-file-opt'
 		category: 'network'
 		name:     'Temp dir denied'
 		guidance: 'Restrict access.'
@@ -256,6 +271,6 @@ fn test_bootstrap_verification_parity_headers_and_denial() {
 			expect: 'fail'
 		}
 	})
-	assert allowed.status == 'missing'
-	assert allowed.code == 'unexpectedly_allowed'
+	assert allowed_opt.status == 'warn'
+	assert allowed_opt.code == 'unexpectedly_allowed'
 }
