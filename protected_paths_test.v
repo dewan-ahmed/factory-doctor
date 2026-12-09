@@ -137,7 +137,23 @@ fn test_protected_paths_modified_renamed_excluded_and_untracked() {
 	})
 	assert excluded.passed, excluded.message
 
-	// Renaming a protected file out of its path is still caught via old_path.
+	// Running from a subdirectory still catches untracked protected files elsewhere in the repo.
+	subdir := os.join_path(root, 'pkg')
+	os.mkdir_all(subdir) or { panic(err) }
+	sub_hit := check_protected_paths(CheckConfig{
+		name:              'protect'
+		kind:              'protected_paths'
+		target:            'main'
+		working_directory: subdir
+		timeout_ms:        5000
+		include:           ['.github/workflows/**']
+	})
+	assert !sub_hit.passed
+	assert sub_hit.code == 'protected_path_changed'
+	assert sub_hit.message.contains('?:.github/workflows/bypass.yml'), sub_hit.message
+
+	// Renaming a protected file out of its path is still caught via old_path,
+	// even if the destination matches exclude.
 	assert os.execute('${git} mv CODEOWNERS OWNERS_MOVED').exit_code == 0
 	renamed := check_protected_paths(CheckConfig{
 		name:              'protect'
@@ -146,6 +162,7 @@ fn test_protected_paths_modified_renamed_excluded_and_untracked() {
 		working_directory: root
 		timeout_ms:        5000
 		include:           ['CODEOWNERS']
+		exclude:           ['OWNERS_MOVED']
 		include_untracked: false
 	})
 	assert !renamed.passed

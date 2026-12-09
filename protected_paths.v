@@ -15,10 +15,17 @@ fn check_protected_paths(check CheckConfig) Outcome {
 		if change.paths.len == 0 {
 			continue
 		}
-		if check.exclude.any(diff_excluded(it, change.paths)) {
-			continue
+		mut matched := false
+		for path in change.paths {
+			if check.exclude.any(diff_excluded(it, [path])) {
+				continue
+			}
+			if matches_any_glob(check.include, [path]) {
+				matched = true
+				break
+			}
 		}
-		if matches_any_glob(check.include, change.paths) {
+		if matched {
 			status_str := [change.status].bytestr()
 			if change.paths.len >= 2 {
 				hits << '${status_str}:${printable(change.paths[0])}->${printable(change.paths[1])}'
@@ -28,7 +35,12 @@ fn check_protected_paths(check CheckConfig) Outcome {
 		}
 	}
 	if check.include_untracked {
-		untracked := git_untracked(check) or {
+		repo_root := git_repo_root(check) or { check.working_directory }
+		untracked_check := CheckConfig{
+			...check
+			working_directory: repo_root
+		}
+		untracked := git_untracked(untracked_check) or {
 			return Outcome{
 				code:    err.msg().all_before(':')
 				message: err.msg().all_after(': ')
