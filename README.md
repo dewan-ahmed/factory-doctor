@@ -301,7 +301,7 @@ steps belong in each requirement's `guidance` and `docs_url`.
 - No credentials in output.
 - Deterministic results and exit codes.
 - Millisecond startup and a single native binary.
-- Useful from a terminal, CI step, agent hook, or local MCP server.
+- Useful from a terminal, CI step, or agent hook.
 
 ## License
 
