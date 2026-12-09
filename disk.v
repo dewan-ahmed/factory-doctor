@@ -140,7 +140,12 @@ fn check_directory_budget(check CheckConfig) Outcome {
 			}
 		}
 		dir := stack.pop()
-		children := os.ls(dir) or { continue }
+		children := os.ls(dir) or {
+			return Outcome{
+				code:    'stat_failed'
+				message: 'could not read subdirectory ${dir}: ${err.msg()}'
+			}
+		}
 		for child in children {
 			full := os.join_path(dir, child)
 			if os.is_link(full) {

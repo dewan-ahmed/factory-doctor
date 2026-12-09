@@ -84,29 +84,31 @@ fn test_directory_budget_checks_size_entries_stale_and_symlinks() {
 	assert entries_fail.status == 'fail'
 	assert entries_fail.code == 'too_many_entries'
 
-	// Backdate sub_a by 48 hours to verify stale subdir detection.
-	old_time := time.now().unix() - 48 * 3600
-	os.utime(os.join_path(tmp, 'sub_a'), int(old_time), int(old_time)) or { panic(err) }
-	os.utime(os.join_path(tmp, 'sub_b'), int(old_time), int(old_time)) or { panic(err) }
+	// Backdate sub_a and sub_b by 48 hours on POSIX (Windows _utime rejects directories).
+	$if !windows {
+		old_time := time.now().unix() - 48 * 3600
+		os.utime(os.join_path(tmp, 'sub_a'), int(old_time), int(old_time)) or { panic(err) }
+		os.utime(os.join_path(tmp, 'sub_b'), int(old_time), int(old_time)) or { panic(err) }
 
-	stale_fail := run_check(CheckConfig{
-		name:              'Stale subdirs'
-		kind:              'directory_budget'
-		target:            tmp
-		max_stale_dirs:    1
-		stale_after_hours: 24
-	})
-	assert stale_fail.status == 'fail'
-	assert stale_fail.code == 'stale_dirs_found'
+		stale_fail := run_check(CheckConfig{
+			name:              'Stale subdirs'
+			kind:              'directory_budget'
+			target:            tmp
+			max_stale_dirs:    1
+			stale_after_hours: 24
+		})
+		assert stale_fail.status == 'fail'
+		assert stale_fail.code == 'stale_dirs_found'
 
-	stale_pass := run_check(CheckConfig{
-		name:              'Stale subdirs within cap'
-		kind:              'directory_budget'
-		target:            tmp
-		max_stale_dirs:    2
-		stale_after_hours: 24
-	})
-	assert stale_pass.status == 'pass'
+		stale_pass := run_check(CheckConfig{
+			name:              'Stale subdirs within cap'
+			kind:              'directory_budget'
+			target:            tmp
+			max_stale_dirs:    2
+			stale_after_hours: 24
+		})
+		assert stale_pass.status == 'pass'
+	}
 }
 
 fn test_disk_and_directory_budget_config_validation() {
