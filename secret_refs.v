@@ -21,7 +21,7 @@ fn check_secret_refs(check CheckConfig) Outcome {
 			message: 'could not read file'
 		}
 	}
-	refs := extract_secret_refs(content)
+	refs := extract_secret_refs(content, check.match_bare_vars)
 	if refs.len == 0 {
 		return Outcome{
 			passed:  true
@@ -34,6 +34,13 @@ fn check_secret_refs(check CheckConfig) Outcome {
 		val := os.getenv(name).trim_space()
 		if val == '' {
 			unresolved << '${name} (unset)'
+			continue
+		}
+		// When include globs are configured, scope value-shape rules
+		// (forbid_prefixes, min_length) to matching variable names so
+		// ordinary vars like PORT or REGION are still checked for presence
+		// without tripping credential rules.
+		if check.include.len > 0 && !check.include.any(name_glob_match(it, name)) {
 			continue
 		}
 		mut bad_prefix := ''
@@ -64,14 +71,19 @@ fn check_secret_refs(check CheckConfig) Outcome {
 	}
 }
 
-// extract_secret_refs finds unique ${env:NAME}, ${NAME}, and $UPPER_VAR
-// placeholders in config text without inspecting or returning any values.
-fn extract_secret_refs(content string) []string {
+// extract_secret_refs finds unique ${env:NAME}, ${NAME}, and (when
+// match_bare_vars is true) $UPPER_VAR placeholders in config text without
+// inspecting or returning any values. Escaped $$ sequences are skipped.
+fn extract_secret_refs(content string, match_bare_vars bool) []string {
 	mut seen := map[string]bool{}
 	mut i := 0
 	for i < content.len {
 		if content[i] != `$` {
 			i++
+			continue
+		}
+		if i + 1 < content.len && content[i + 1] == `$` {
+			i += 2
 			continue
 		}
 		if i + 1 < content.len && content[i + 1] == `{` {
@@ -89,6 +101,10 @@ fn extract_secret_refs(content string) []string {
 				}
 			}
 			i += 2
+			continue
+		}
+		if !match_bare_vars {
+			i++
 			continue
 		}
 		// Bare $UPPER_NAME (uppercase + digits + underscore, at least 2 chars)
@@ -152,6 +168,29 @@ fn has_upper(s string) bool {
 		if ch >= `A` && ch <= `Z` {
 			return true
 		}
+	}
+	return false
+}
+
+// name_glob_match matches variable names against simple `*` / `?` globs,
+// where `*` matches zero or more characters including at the end.
+fn name_glob_match(pattern string, name string) bool {
+	if pattern == '' {
+		return name == ''
+	}
+	if pattern[0] == `*` {
+		for i in 0 .. name.len + 1 {
+			if name_glob_match(pattern[1..], name[i..]) {
+				return true
+			}
+		}
+		return false
+	}
+	if name == '' {
+		return false
+	}
+	if pattern[0] == `?` || pattern[0] == name[0] {
+		return name_glob_match(pattern[1..], name[1..])
 	}
 	return false
 }

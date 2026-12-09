@@ -10,7 +10,6 @@ pub:
 
 pub struct CheckConfig {
 pub:
-<<<<<<< HEAD
 	name               string
 	kind               string
 	target             string
@@ -46,6 +45,7 @@ pub:
 	require_longpaths  bool
 	forbid_prefixes    []string
 	min_length         int
+	match_bare_vars    bool = true
 }
 
 pub struct CheckResult {

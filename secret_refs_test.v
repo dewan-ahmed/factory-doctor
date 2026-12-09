@@ -32,7 +32,7 @@ fn test_env_forbid_prefixes_and_min_length_never_leaks_value() {
 		forbid_prefixes: [r'$', r'${']
 	})
 	assert ref_res.status == 'fail'
-	assert ref_res.code == 'env_unresolved_ref'
+	assert ref_res.code == 'env_forbidden_prefix'
 	assert !ref_res.message.contains('UNRESOLVED_TOKEN')
 
 	short_res := run_check(CheckConfig{
@@ -105,6 +105,33 @@ fn test_secret_refs_checks_config_file_without_leaking_values() {
 	assert prefix_res.code == 'unresolved_secret_ref'
 	assert prefix_res.message.contains('FD_REF_API_KEY')
 	assert !prefix_res.message.contains('STILL_UNRESOLVED')
+
+	// include scopes min_length/forbid_prefixes to matching names while
+	// still requiring non-matching names (like FD_REF_PORT) to be set;
+	// escaped $$IGNORED_VAR is skipped; match_bare_vars: false skips $BARE.
+	scoped_path := os.join_path(tmp, 'scoped.json')
+	os.write_file(scoped_path,
+		r'{"port":"${FD_REF_PORT}","token":"${env:FD_REF_TOKEN}","literal":"$$FD_ESCAPED_VAR","bare":"$FD_BARE_ONLY"}') or {
+		panic(err)
+	}
+	os.setenv('FD_REF_PORT', '8080', true)
+	os.setenv('FD_REF_TOKEN', 'secret-token-value-9999', true)
+	os.unsetenv('FD_ESCAPED_VAR')
+	os.unsetenv('FD_BARE_ONLY')
+	defer {
+		os.unsetenv('FD_REF_PORT')
+	}
+	scoped_res := run_check(CheckConfig{
+		name:            'Scoped secret refs'
+		kind:            'secret_refs'
+		target:          scoped_path
+		include:         ['*TOKEN*']
+		min_length:      10
+		forbid_prefixes: ['$']
+		match_bare_vars: false
+	})
+	assert scoped_res.status == 'pass'
+	assert scoped_res.code == 'ok'
 }
 
 fn test_secret_refs_config_validation() {

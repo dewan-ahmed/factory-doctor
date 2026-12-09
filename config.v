@@ -125,6 +125,9 @@ fn validate_config(config Config) ! {
 			&& (check.forbid_prefixes.len > 0 || check.min_length != 0) {
 			return error('check "${check.name}" forbid_prefixes and min_length are only supported for env and secret_refs checks')
 		}
+		if check.kind != 'secret_refs' && !check.match_bare_vars {
+			return error('check "${check.name}" match_bare_vars is only supported for secret_refs checks')
+		}
 		if check.min_length < 0 {
 			return error('check "${check.name}" min_length must not be negative')
 		}

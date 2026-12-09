@@ -84,7 +84,8 @@
           "max_path_length": { "type": "integer", "minimum": 0 },
           "require_longpaths": { "type": "boolean", "default": false },
           "forbid_prefixes": { "type": "array", "items": { "type": "string" } },
-          "min_length": { "type": "integer", "minimum": 0 }
+          "min_length": { "type": "integer", "minimum": 0 },
+          "match_bare_vars": { "type": "boolean", "default": true }
         },
         "additionalProperties": false
       }

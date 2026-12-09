@@ -318,7 +318,7 @@ fn check_env(check CheckConfig) Outcome {
 	for prefix in check.forbid_prefixes {
 		if prefix != '' && val.starts_with(prefix) {
 			return Outcome{
-				code:    'env_unresolved_ref'
+				code:    'env_forbidden_prefix'
 				message: 'environment variable starts with a forbidden prefix'
 			}
 		}
