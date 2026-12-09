@@ -12,6 +12,7 @@ struct FileChange {
 }
 
 struct PatchFile {
+mut:
 	path     string
 	old_path string
 	added    []string
@@ -144,8 +145,8 @@ fn parse_name_status(output string) []FileChange {
 // git_patch returns per-file added and removed lines between the merge base of
 // base and the working tree.
 fn git_patch(check CheckConfig, base string) ![]PatchFile {
-	output := git_diff_to_file(check, 'patch',
-		['--unified=0', '--no-color', '--no-ext-diff', '-M'], base)!
+	output := git_diff_to_file(check, 'patch', ['--unified=0', '--no-color', '--no-ext-diff',
+		'--no-textconv', '--src-prefix=a/', '--dst-prefix=b/', '-M'], base)!
 	return parse_patch(output)
 }
 
@@ -174,45 +175,30 @@ fn parse_patch(output string) []PatchFile {
 			continue
 		}
 		if line.starts_with('rename from ') || line.starts_with('copy from ') {
-			current = PatchFile{
-				...current
-				old_path: normalize_git_path(line.all_after('from '))
-			}
+			current.old_path = normalize_git_path(line.all_after('from '))
 			continue
 		}
 		if line.starts_with('rename to ') || line.starts_with('copy to ') {
-			current = PatchFile{
-				...current
-				path: normalize_git_path(line.all_after('to '))
-			}
+			current.path = normalize_git_path(line.all_after('to '))
 			continue
 		}
 		if line.starts_with('--- ') && !in_hunk {
 			p := strip_diff_path_prefix(line[4..])
 			if p != '/dev/null' && p != '' {
-				current = PatchFile{
-					...current
-					old_path: p
-				}
+				current.old_path = p
 			}
 			continue
 		}
 		if line.starts_with('+++ ') && !in_hunk {
 			p := strip_diff_path_prefix(line[4..])
 			if p != '/dev/null' && p != '' {
-				current = PatchFile{
-					...current
-					path: p
-				}
+				current.path = p
 			}
 			continue
 		}
 		if (line.starts_with('Binary files ') && line.ends_with(' differ'))
 			|| line == 'GIT binary patch' {
-			current = PatchFile{
-				...current
-				binary: true
-			}
+			current.binary = true
 			in_hunk = false
 			continue
 		}
@@ -224,19 +210,9 @@ fn parse_patch(output string) []PatchFile {
 			continue
 		}
 		if line.starts_with('+') {
-			mut added := current.added.clone()
-			added << line[1..]
-			current = PatchFile{
-				...current
-				added: added
-			}
+			current.added << line[1..]
 		} else if line.starts_with('-') {
-			mut removed := current.removed.clone()
-			removed << line[1..]
-			current = PatchFile{
-				...current
-				removed: removed
-			}
+			current.removed << line[1..]
 		}
 	}
 	if has_current {
@@ -273,10 +249,16 @@ fn git_repo_root(check CheckConfig) !string {
 }
 
 // git_untracked returns untracked, non-ignored file paths relative to the
-// repository root, even when working_directory is a subdirectory.
+// repository root across the entire repo, even when working_directory is a
+// subdirectory.
 fn git_untracked(check CheckConfig) ![]string {
+	repo_root := git_repo_root(check)!
+	root_check := CheckConfig{
+		...check
+		working_directory: repo_root
+	}
 	$if windows {
-		output := git_capture(check, ['-c', 'core.quotePath=false', 'ls-files', '--others',
+		output := git_capture(root_check, ['-c', 'core.quotePath=false', 'ls-files', '--others',
 			'--exclude-standard', '--full-name'])!
 		mut paths := []string{}
 		for raw in output.split_into_lines() {
@@ -287,8 +269,8 @@ fn git_untracked(check CheckConfig) ![]string {
 		}
 		return paths
 	} $else {
-		output := git_capture(check, ['ls-files', '--others', '--exclude-standard', '--full-name',
-			'-z'])!
+		output := git_capture(root_check, ['ls-files', '--others', '--exclude-standard',
+			'--full-name', '-z'])!
 		return parse_nul_paths(output)
 	}
 }
@@ -308,32 +290,44 @@ fn normalize_git_path(path string) string {
 }
 
 // read_untracked_as_patch reads an untracked file as all-added lines, skipping
-// binaries (NUL byte in the first 8 KiB) and capping the bytes read per file.
+// symlinks and binaries (NUL byte in the first 8 KiB) and capping the bytes
+// read per file.
 fn read_untracked_as_patch(work_dir string, rel_path string) !PatchFile {
 	full_path := if work_dir == '' { rel_path } else { os.join_path(work_dir, rel_path) }
-	if !os.is_file(full_path) {
+	if os.is_link(full_path) || !os.is_file(full_path) {
 		return PatchFile{
 			path:   normalize_git_path(rel_path)
 			binary: true
 		}
 	}
+	file_size := os.file_size(full_path)
+	if file_size == 0 {
+		return PatchFile{
+			path: normalize_git_path(rel_path)
+		}
+	}
+	to_read := if file_size > u64(max_untracked_bytes) {
+		max_untracked_bytes
+	} else {
+		int(file_size)
+	}
 	mut f := os.open(full_path)!
 	defer {
 		f.close()
 	}
-	mut buf := []u8{len: max_untracked_bytes}
-	n := f.read(mut buf) or { 0 }
-	data := buf[..n].clone()
-	sniff_len := if data.len < binary_sniff_bytes { data.len } else { binary_sniff_bytes }
+	mut buf := []u8{len: to_read}
+	n := f.read(mut buf)!
+	buf.trim(n)
+	sniff_len := if buf.len < binary_sniff_bytes { buf.len } else { binary_sniff_bytes }
 	for i in 0 .. sniff_len {
-		if data[i] == 0 {
+		if buf[i] == 0 {
 			return PatchFile{
 				path:   normalize_git_path(rel_path)
 				binary: true
 			}
 		}
 	}
-	content := data.bytestr()
+	content := buf.bytestr()
 	mut added := []string{}
 	for raw in content.split_into_lines() {
 		added << raw.trim_right('\r')
