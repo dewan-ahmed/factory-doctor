@@ -1,0 +1,60 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/dewan-ahmed/factory-doctor/main/schema/bootstrap-report.schema.json",
+  "title": "factory-doctor bootstrap JSON report",
+  "type": "object",
+  "required": ["version", "profile", "status", "requirements", "summary"],
+  "properties": {
+    "version": { "type": "integer", "const": 1 },
+    "profile": { "type": "string" },
+    "status": { "type": "string", "enum": ["ready", "action_required", "not_ready"] },
+    "requirements": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "category",
+          "name",
+          "required",
+          "kind",
+          "target",
+          "status",
+          "code",
+          "message",
+          "guidance",
+          "docs_url",
+          "duration_ms"
+        ],
+        "properties": {
+          "id": { "type": "string" },
+          "category": { "type": "string" },
+          "name": { "type": "string" },
+          "required": { "type": "boolean" },
+          "kind": { "type": "string" },
+          "target": { "type": "string" },
+          "status": { "type": "string", "enum": ["pass", "missing", "warn", "manual"] },
+          "code": { "type": "string" },
+          "message": { "type": "string" },
+          "guidance": { "type": "string" },
+          "docs_url": { "type": "string" },
+          "duration_ms": { "type": "integer", "minimum": 0 }
+        },
+        "additionalProperties": false
+      }
+    },
+    "summary": {
+      "type": "object",
+      "required": ["total", "passed", "missing", "warned", "manual"],
+      "properties": {
+        "total": { "type": "integer", "minimum": 0 },
+        "passed": { "type": "integer", "minimum": 0 },
+        "missing": { "type": "integer", "minimum": 0 },
+        "warned": { "type": "integer", "minimum": 0 },
+        "manual": { "type": "integer", "minimum": 0 }
+      },
+      "additionalProperties": false
+    }
+  },
+  "additionalProperties": false
+}

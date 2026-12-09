@@ -1,5 +1,5 @@
 {
-  "$schema": "../../schema/bootstrap-profile.schema.json",
+  "$schema": "https://raw.githubusercontent.com/dewan-ahmed/factory-doctor/main/schema/bootstrap-profile.schema.json",
   "version": 1,
   "name": "GitLab software factory example",
   "requirements": [
@@ -47,8 +47,8 @@
     {
       "id": "policy.gitlab-protected-branches",
       "category": "policy",
-      "name": "Protected branches configured",
-      "rationale": "Require review and pipeline checks before agent MRs can merge.",
+      "name": "Protected branch rule exists on main",
+      "rationale": "Checks whether main is a protected branch (status-only; verify approval rules manually).",
       "guidance": "Replace group%2Fproject and main with your project and default branch.",
       "required": false,
       "verify": {

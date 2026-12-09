@@ -92,7 +92,7 @@ fn format_bootstrap_junit(report BootstrapReport) string {
 	sb.writeln('<?xml version="1.0" encoding="UTF-8"?>')
 	sb.writeln('<testsuite name="factory-doctor" tests="${report.summary.total}" failures="${report.summary.missing}" skipped="${report.summary.manual}" time="${format_seconds(total_ms)}">')
 	for item in report.requirements {
-		name := xml_escape(item.name)
+		name := xml_escape(if item.id != '' { item.id } else { item.name })
 		cls := xml_escape(item.category)
 		t := format_seconds(item.duration_ms)
 		match item.status {

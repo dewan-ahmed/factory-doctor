@@ -324,8 +324,9 @@ Each requirement has a category, a reason, next-step guidance, and a `verify`
 method. Automated methods reuse the access check kinds above (`env`, `http`,
 `command`, `git_remote`, `file`, `tcp`, `dns`), including `headers`, `ca_file`,
 and `expect: "fail"` for sandbox denial assertions (`blocked_as_expected` maps
-to `pass`, `unexpectedly_allowed` to `missing`, and `inconclusive_denial` to
-`warn`). `manual` requirements cannot be verified locally; set
+to `pass`, while `unexpectedly_allowed` and `inconclusive_denial` map to
+`missing` when required or `warn` when recommended). `manual` requirements
+cannot be verified locally; set
 `"confirmed": true` once the team has completed them.
 
 ```json
@@ -424,12 +425,14 @@ Platform-specific setup guides live outside the binary under
 
 ## JSON Schemas
 
-JSON Schema (draft 2020-12) contracts are published under `schema/` and
-embedded in the binary:
+Structural JSON Schema (draft 2020-12) contracts are published under `schema/`
+and embedded in the binary (per-kind semantic rules such as `diff` limits and
+`http`-only `headers` are enforced by the CLI validator):
 
 - `schema/config.schema.json` (`factory-doctor schema config`)
 - `schema/bootstrap-profile.schema.json` (`factory-doctor schema profile`)
 - `schema/report.schema.json` (`factory-doctor schema report`)
+- `schema/bootstrap-report.schema.json` (`factory-doctor schema bootstrap-report`)
 
 ## License
 

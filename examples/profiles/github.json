@@ -1,5 +1,5 @@
 {
-  "$schema": "../../schema/bootstrap-profile.schema.json",
+  "$schema": "https://raw.githubusercontent.com/dewan-ahmed/factory-doctor/main/schema/bootstrap-profile.schema.json",
   "version": 1,
   "name": "GitHub software factory example",
   "requirements": [
@@ -48,9 +48,9 @@
     {
       "id": "policy.github-branch-protection",
       "category": "policy",
-      "name": "Default branch protection enabled",
-      "rationale": "Require review and status checks before agent PRs can merge.",
-      "guidance": "Enable branch protection on main and grant Administration: read (or confirm manually).",
+      "name": "Classic branch protection rule exists on main",
+      "rationale": "Checks whether a classic branch protection rule exists (status-only; verify required reviews manually).",
+      "guidance": "Enable branch protection on main and grant Administration: read (repos protected only by rulesets return 404 here; confirm manually or switch to /rules/branches/main).",
       "required": false,
       "verify": {
         "kind": "http",
