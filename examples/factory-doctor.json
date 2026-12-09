@@ -40,6 +40,13 @@
       "target": "./cache",
       "critical": false,
       "timeout_ms": 100
+    },
+    {
+      "name": "Test integrity against origin/main",
+      "kind": "test_integrity",
+      "target": "origin/main",
+      "critical": false,
+      "timeout_ms": 5000
     }
   ]
 }

@@ -31,6 +31,9 @@ fn run_check(check CheckConfig) CheckResult {
 		'diff' {
 			check_diff(check)
 		}
+		'test_integrity' {
+			check_test_integrity(check)
+		}
 		else {
 			Outcome{
 				code:    'unsupported_check'
