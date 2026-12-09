@@ -130,3 +130,34 @@ fn test_instruction_budget_validation() {
 		assert false, 'expected warn_bytes < max_bytes error'
 	}
 }
+
+fn test_instruction_budget_prunes_excluded_dirs() {
+	assert dir_is_excluded('node_modules', ['node_modules/**'])
+	assert dir_is_excluded('packages/app/node_modules', ['**/node_modules/**'])
+	assert !dir_is_excluded('src', ['node_modules/**'])
+
+	tmp := os.join_path(os.temp_dir(), 'fd_inst_prune_${time.now().unix_nano()}')
+	os.mkdir_all(os.join_path(tmp, 'node_modules', 'pkg')) or { panic(err) }
+	defer {
+		os.chmod(os.join_path(tmp, 'node_modules'), 0o755) or {}
+		os.rmdir_all(tmp) or {}
+	}
+	os.write_file(os.join_path(tmp, 'AGENTS.md'), 'rules') or { panic(err) }
+	os.write_file(os.join_path(tmp, 'node_modules', 'pkg', 'AGENTS.md'), 'should be pruned') or {
+		panic(err)
+	}
+	// Make node_modules unreadable on POSIX: if pruning works, we never enter it and get ok (not partial_scan).
+	$if !windows {
+		os.chmod(os.join_path(tmp, 'node_modules'), 0o000) or {}
+	}
+	res := run_check(CheckConfig{
+		name:      'Pruned scan'
+		kind:      'instruction_budget'
+		target:    tmp
+		include:   ['AGENTS.md', '**/AGENTS.md']
+		exclude:   ['node_modules/**']
+		max_bytes: 100
+	})
+	assert res.status == 'pass'
+	assert res.code == 'ok'
+}

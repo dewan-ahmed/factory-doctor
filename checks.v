@@ -81,6 +81,8 @@ fn run_check(check CheckConfig) CheckResult {
 // apply_expectation turns a check into a denial assertion when expect is
 // "fail", so a config can prove that a sandbox blocks access. Only failures
 // that show the access was denied count; a broken probe is inconclusive.
+// Note: expect: "fail" intentionally clears Outcome.warned because denial
+// assertions are binary (blocked_as_expected vs failure).
 fn apply_expectation(kind string, expect string, observed Outcome) Outcome {
 	if expect != 'fail' {
 		return observed

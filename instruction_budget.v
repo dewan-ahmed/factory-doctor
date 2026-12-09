@@ -19,6 +19,7 @@ fn check_instruction_budget(check CheckConfig) Outcome {
 	deadline := time.now().add(i64(check.timeout_ms) * time.millisecond)
 	mut stack := ['']
 	mut matched := []MatchedInstruction{}
+	mut skipped_dirs := 0
 
 	for stack.len > 0 {
 		if time.now() > deadline {
@@ -30,10 +31,14 @@ fn check_instruction_budget(check CheckConfig) Outcome {
 		rel_dir := stack.pop()
 		abs_dir := if rel_dir == '' { root } else { os.join_path(root, rel_dir) }
 		entries := os.ls(abs_dir) or {
-			return Outcome{
-				code:    'stat_failed'
-				message: 'could not read subdirectory ${abs_dir}: ${err.msg()}'
+			if rel_dir == '' {
+				return Outcome{
+					code:    'stat_failed'
+					message: 'could not read directory ${abs_dir}: ${err.msg()}'
+				}
 			}
+			skipped_dirs++
+			continue
 		}
 		for entry in entries {
 			if time.now() > deadline {
@@ -51,7 +56,9 @@ fn check_instruction_budget(check CheckConfig) Outcome {
 				continue
 			}
 			if os.is_dir(abs) {
-				stack << rel
+				if !dir_is_excluded(rel, check.exclude) {
+					stack << rel
+				}
 				continue
 			}
 			if check.exclude.any(diff_excluded(it, [rel])) {
@@ -64,6 +71,12 @@ fn check_instruction_budget(check CheckConfig) Outcome {
 				}
 			}
 		}
+	}
+
+	skip_note := if skipped_dirs > 0 {
+		' (${skipped_dirs} unreadable subdir(s) skipped)'
+	} else {
+		''
 	}
 
 	matched.sort(a.rel < b.rel)
@@ -125,9 +138,25 @@ fn check_instruction_budget(check CheckConfig) Outcome {
 			message: '${total_bytes} bytes (~${est_tokens} tokens) across ${matched.len} file(s) exceeds warn_bytes ${check.warn_bytes}; largest: ${largest.rel} (${largest.size} B)'
 		}
 	}
+	if skipped_dirs > 0 {
+		return Outcome{
+			warned:  true
+			code:    'partial_scan'
+			message: '${matched.len} file(s), ${total_bytes} bytes (~${est_tokens} tokens)${skip_note}'
+		}
+	}
 	return Outcome{
 		passed:  true
 		code:    'ok'
 		message: '${matched.len} file(s), ${total_bytes} bytes (~${est_tokens} tokens)'
 	}
+}
+
+fn dir_is_excluded(rel_dir string, patterns []string) bool {
+	for pat in patterns {
+		if diff_excluded(pat, [rel_dir]) || diff_excluded(pat, ['${rel_dir}/_']) {
+			return true
+		}
+	}
+	return false
 }
