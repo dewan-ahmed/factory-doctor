@@ -72,7 +72,7 @@ fn test_parse_check_args_reads_scheduling_flags() {
 	options := parse_check_args(['--concurrency', '8', '--deadline-ms', '15000', '--json'])!
 	assert options.concurrency == 8
 	assert options.deadline_ms == 15_000
-	assert options.output_json
+	assert options.format == 'json'
 	defaults := parse_check_args([])!
 	assert defaults.concurrency == 0
 	assert defaults.deadline_ms == -1

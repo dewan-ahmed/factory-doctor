@@ -44,7 +44,7 @@ fn test_phase_validation_and_arg_parsing() {
 		return
 	}
 	assert opts.phase == 'postflight'
-	assert opts.output_json
+	assert opts.format == 'json'
 
 	if _ := parse_check_args(['--phase', 'all']) {
 		assert false, 'expected --phase all to be rejected'

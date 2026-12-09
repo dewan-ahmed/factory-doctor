@@ -233,6 +233,23 @@ Reports include a top-level `phase` (`"all"`, `"preflight"`, or `"postflight"`)
 and each check's effective `phase`. Filtering to a phase with zero matching
 checks exits with code `2`.
 
+## Output formats
+
+Both `check` and `bootstrap` support `--format text|json|junit|github`
+(`--json` remains an alias for `--format json`; passing conflicting flags exits
+`2`):
+
+- `text` (default): human-readable summary.
+- `json`: machine-readable report.
+- `junit`: JUnit XML (`<testsuite name="factory-doctor">`) for CI test tabs.
+- `github`: GitHub Actions workflow annotations (`::error`, `::warning`) plus
+  the summary line.
+
+```yaml
+- name: Post-flight checks
+  run: ./factory-doctor check --config factory-doctor.json --phase postflight --format github
+```
+
 ## Time budget
 
 Checks run one at a time by default. To run several at once and put a hard
