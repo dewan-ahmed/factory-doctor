@@ -49,11 +49,11 @@
       "category": "policy",
       "name": "Protected branches configured",
       "rationale": "Require review and pipeline checks before agent MRs can merge.",
-      "guidance": "Protect the default branch in GitLab project settings.",
+      "guidance": "Replace group%2Fproject and main with your project and default branch.",
       "required": false,
       "verify": {
         "kind": "http",
-        "target": "https://gitlab.com/api/v4/projects/group%2Fproject/protected_branches",
+        "target": "https://gitlab.com/api/v4/projects/group%2Fproject/protected_branches/main",
         "headers": {
           "PRIVATE-TOKEN": "${env:SOURCE_CONTROL_TOKEN}"
         },
